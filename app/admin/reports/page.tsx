@@ -8,6 +8,8 @@ import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { DownloadMenu } from "@/components/admin/download-menu";
 import { PrintView } from "@/components/admin/print-view";
 import { getReportConfig } from "@/lib/export/report-config";
+import { DrawsReport } from "@/components/admin/reports/draws-report";
+import { MoneyReceivedReport } from "@/components/admin/reports/money-received-report";
 import {
   DataTableContainer,
   DataTableHeader,
@@ -24,11 +26,8 @@ import { formatDate, formatDateTime, getDatePresets, getStartOfDayUTC, getEndOfD
 import {
   getSubscriptionReportSummary,
   getSubscriptionReport,
-  getRaffleReport,
-  getIncomeReport,
   getPackages,
   type SubscriptionReportSummary,
-  type IncomeReportResponse,
   type SubscriptionPackage,
 } from "@/lib/api/admin";
 
@@ -58,7 +57,6 @@ export default function ReportsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState<ReportTab>("subscriptions");
-  const [showPrintView, setShowPrintView] = useState(false);
   
   // Subscription report state
   const [summary, setSummary] = useState<SubscriptionReportSummary | null>(null);
@@ -76,28 +74,6 @@ export default function ReportsPage() {
     search: searchParams.get("search") || "",
     packageId: searchParams.get("packageId") || "",
     status: searchParams.get("status") || "",
-  });
-
-  // Draw report state
-  const [drawData, setDrawData] = useState<{ entries: unknown[]; size: number; total: number } | null>(null);
-  const [drawLoading, setDrawLoading] = useState(false);
-  const [drawError, setDrawError] = useState<string | null>(null);
-  const [drawFilters, setDrawFilters] = useState({
-    from: "",
-    to: "",
-    status: "",
-    raffleId: "",
-    email: "",
-    phone: "",
-  });
-
-  // Income report state
-  const [incomeData, setIncomeData] = useState<IncomeReportResponse | null>(null);
-  const [incomeLoading, setIncomeLoading] = useState(false);
-  const [incomeError, setIncomeError] = useState<string | null>(null);
-  const [incomeFilters, setIncomeFilters] = useState({
-    from: "",
-    to: "",
   });
 
   // Load packages on mount
@@ -219,45 +195,6 @@ export default function ReportsPage() {
   //   checkListEndpoint();
   // }, []);
 
-  // Load draw report
-  const loadDrawReport = async () => {
-    try {
-      setDrawLoading(true);
-      setDrawError(null);
-      const data = await getRaffleReport({ ...drawFilters, page: 0, size: 50 });
-      setDrawData(data as { entries: unknown[]; size: number; total: number });
-    } catch (err) {
-      console.error("Error loading draw report:", err);
-      setDrawError(err instanceof Error ? err.message : "Failed to load draw report");
-    } finally {
-      setDrawLoading(false);
-    }
-  };
-
-  // Load income report
-  const loadIncomeReport = async () => {
-    try {
-      setIncomeLoading(true);
-      setIncomeError(null);
-      const data = await getIncomeReport(incomeFilters);
-      setIncomeData(data);
-    } catch (err) {
-      console.error("Error loading income report:", err);
-      setIncomeError(err instanceof Error ? err.message : "Failed to load income report");
-    } finally {
-      setIncomeLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (activeTab === "draws") {
-      loadDrawReport();
-    }
-    if (activeTab === "income") {
-      loadIncomeReport();
-    }
-  }, [activeTab]);
-
   if (loading) {
     return (
       <div className="space-y-6">
@@ -274,29 +211,6 @@ export default function ReportsPage() {
     );
   }
 
-  // Print view for draws
-  if (showPrintView && activeTab === "draws" && drawData) {
-    const config = getReportConfig("draws");
-    if (!config) return null;
-
-    return (
-      <PrintView
-        title="Draws Report"
-        filters={{
-          "From": drawFilters.from || "Any",
-          "To": drawFilters.to || "Any",
-          "Status": drawFilters.status || "All",
-          "Draw ID": drawFilters.raffleId || "Any",
-          "Email": drawFilters.email || "Any",
-          "Phone": drawFilters.phone || "Any",
-        }}
-        columns={config.columns}
-        data={drawData.entries as Record<string, unknown>[]}
-        onClose={() => setShowPrintView(false)}
-      />
-    );
-  }
-
   return (
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
@@ -304,13 +218,6 @@ export default function ReportsPage() {
           title="Reports" 
           description="View platform analytics and reports" 
         />
-        {activeTab === "draws" && drawData && drawData.entries.length > 0 && (
-          <DownloadMenu
-            reportKey="draws"
-            filters={drawFilters}
-            onPrintClick={() => setShowPrintView(true)}
-          />
-        )}
       </div>
 
       {/* Tab Navigation */}
@@ -343,7 +250,7 @@ export default function ReportsPage() {
               : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
           }`}
         >
-          Income
+          Money received
         </button>
       </div>
 
@@ -721,425 +628,10 @@ export default function ReportsPage() {
       )}
 
       {/* Draws Tab */}
-      {activeTab === "draws" && (
-        <>
-          {/* Filters */}
-          <div className="bg-card border border-border rounded p-4 space-y-4">
-            <div className="flex items-center gap-2 mb-3">
-              <Filter size={16} className="text-muted-foreground" />
-              <h3 className="text-sm font-semibold">Filters</h3>
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <div>
-                <label className="text-xs font-medium mb-1.5 block">From Date</label>
-                <input
-                  type="date"
-                  value={drawFilters.from}
-                  onChange={(e) => setDrawFilters({ ...drawFilters, from: e.target.value })}
-                  className="w-full px-3 h-8 text-[13px] rounded border border-border bg-background"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium mb-1.5 block">To Date</label>
-                <input
-                  type="date"
-                  value={drawFilters.to}
-                  onChange={(e) => setDrawFilters({ ...drawFilters, to: e.target.value })}
-                  className="w-full px-3 h-8 text-[13px] rounded border border-border bg-background"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium mb-1.5 block">Status</label>
-                <select
-                  value={drawFilters.status}
-                  onChange={(e) => setDrawFilters({ ...drawFilters, status: e.target.value })}
-                  className="w-full px-3 h-8 text-[13px] rounded border border-border bg-background"
-                >
-                  <option value="">All</option>
-                  <option value="UPCOMING">Upcoming</option>
-                  <option value="HISTORICAL">Historical</option>
-                </select>
-              </div>
-              <div>
-                <label className="text-xs font-medium mb-1.5 block">Draw ID</label>
-                <input
-                  type="text"
-                  value={drawFilters.raffleId}
-                  onChange={(e) => setDrawFilters({ ...drawFilters, raffleId: e.target.value })}
-                  placeholder="Enter draw ID"
-                  className="w-full px-3 h-8 text-[13px] rounded border border-border bg-background"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium mb-1.5 block">Email</label>
-                <input
-                  type="text"
-                  value={drawFilters.email}
-                  onChange={(e) => setDrawFilters({ ...drawFilters, email: e.target.value })}
-                  placeholder="Filter by email"
-                  className="w-full px-3 h-8 text-[13px] rounded border border-border bg-background"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium mb-1.5 block">Phone</label>
-                <input
-                  type="text"
-                  value={drawFilters.phone}
-                  onChange={(e) => setDrawFilters({ ...drawFilters, phone: e.target.value })}
-                  placeholder="Filter by phone"
-                  className="w-full px-3 h-8 text-[13px] rounded border border-border bg-background"
-                />
-              </div>
-            </div>
-            
-            <Button onClick={loadDrawReport} size="sm" className="w-full md:w-auto">
-              Apply Filters
-            </Button>
-          </div>
+      {activeTab === "draws" && <DrawsReport />}
 
-          {/* Error Message */}
-          {drawError && (
-            <div className="bg-destructive/10 border border-destructive/30 rounded p-4 text-destructive text-sm">
-              {drawError}
-            </div>
-          )}
-
-          {/* Loading State */}
-          {drawLoading && (
-            <div className="bg-card border border-border rounded p-12 text-center text-muted-foreground text-sm">
-              Loading draws report...
-            </div>
-          )}
-
-          {/* Draw Report Table */}
-          {!drawLoading && drawData && drawData.entries && drawData.entries.length > 0 && (
-            <div className="bg-card border border-border rounded p-4">
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm font-semibold">Draws</h2>
-                <span className="text-xs text-muted-foreground">
-                  {drawData.total} total entries
-                </span>
-              </div>
-              <DataTableContainer>
-                <DataTableHeader>
-                  <DataTableRow>
-                    <DataTableHead>Draw Code</DataTableHead>
-                    <DataTableHead>Prize Name</DataTableHead>
-                    <DataTableHead>Start Date</DataTableHead>
-                    <DataTableHead>End Date</DataTableHead>
-                    <DataTableHead>Draw Date</DataTableHead>
-                    <DataTableHead>Max Winners</DataTableHead>
-                    <DataTableHead>Schedule</DataTableHead>
-                    <DataTableHead>Status</DataTableHead>
-                    <DataTableHead>Entries</DataTableHead>
-                    <DataTableHead>Winners</DataTableHead>
-                    <DataTableHead>Created</DataTableHead>
-                  </DataTableRow>
-                </DataTableHeader>
-                <DataTableBody>
-                  {drawData.entries.map((entry: any, idx: number) => (
-                    <DataTableRow key={idx}>
-                      <DataTableCell className="font-mono text-xs">{entry.raffleCode || "—"}</DataTableCell>
-                      <DataTableCell className="font-medium">{entry.prizeName || "—"}</DataTableCell>
-                      <DataTableCell className="text-muted-foreground">{entry.startsOn || "—"}</DataTableCell>
-                      <DataTableCell className="text-muted-foreground">{entry.endsOn || "—"}</DataTableCell>
-                      <DataTableCell className="text-muted-foreground">{entry.drawDate || "—"}</DataTableCell>
-                      <DataTableCell>{entry.maxWinners || 0}</DataTableCell>
-                      <DataTableCell>{entry.scheduleLabel || "—"}</DataTableCell>
-                      <DataTableCell>
-                        <StatusBadge status={entry.status || "PENDING"} />
-                      </DataTableCell>
-                      <DataTableCell>{entry.entryCount || 0}</DataTableCell>
-                      <DataTableCell>
-                        {entry.winnersSelected ? (
-                          <StatusBadge status="SELECTED" />
-                        ) : (
-                          <span className="text-muted-foreground">Pending</span>
-                        )}
-                      </DataTableCell>
-                      <DataTableCell className="text-muted-foreground">
-                        {entry.createdAt ? formatDate(entry.createdAt) : "—"}
-                      </DataTableCell>
-                    </DataTableRow>
-                  ))}
-                </DataTableBody>
-              </DataTableContainer>
-            </div>
-          )}
-
-          {/* Empty State */}
-          {!drawLoading && drawData && drawData.entries.length === 0 && (
-            <div className="bg-card border border-border rounded p-12 text-center">
-              <Gift size={32} className="mx-auto text-muted-foreground mb-3" />
-              <p className="text-muted-foreground text-sm">No draws found matching your filters.</p>
-            </div>
-          )}
-        </>
-      )}
-
-      {/* Income Tab */}
-      {activeTab === "income" && (
-        <>
-          {/* Date Range Filters */}
-          <div className="bg-card border border-border rounded p-4 space-y-4">
-            <div className="flex items-center gap-2 mb-3">
-              <Filter size={16} className="text-muted-foreground" />
-              <h3 className="text-sm font-semibold">Date Range</h3>
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs font-medium mb-1.5 block">From Date</label>
-                <input
-                  type="date"
-                  value={incomeFilters.from}
-                  onChange={(e) => setIncomeFilters({ ...incomeFilters, from: e.target.value })}
-                  className="w-full px-3 h-8 text-[13px] rounded border border-border bg-background"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium mb-1.5 block">To Date</label>
-                <input
-                  type="date"
-                  value={incomeFilters.to}
-                  onChange={(e) => setIncomeFilters({ ...incomeFilters, to: e.target.value })}
-                  className="w-full px-3 h-8 text-[13px] rounded border border-border bg-background"
-                />
-              </div>
-            </div>
-            
-            <Button onClick={loadIncomeReport} size="sm" className="w-full md:w-auto">
-              Apply Filters
-            </Button>
-          </div>
-
-          {/* Error Message */}
-          {incomeError && (
-            <div className="bg-destructive/10 border border-destructive/30 rounded p-4 text-destructive text-sm">
-              {incomeError}
-            </div>
-          )}
-
-          {/* Loading State */}
-          {incomeLoading && (
-            <div className="bg-card border border-border rounded p-12 text-center text-muted-foreground text-sm">
-              Loading income report...
-            </div>
-          )}
-
-          {/* Income Report Data */}
-          {!incomeLoading && incomeData && (
-            <>
-              {/* Top-Level Stats */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Total Income Card */}
-                <div className="bg-card border border-border rounded p-4">
-                  <div className="w-8 h-8 rounded bg-secondary/50 flex items-center justify-center mb-3">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground">
-                      <path d="M21 8v8M3 8v8M7 4h10v16H7z"/>
-                      <path d="M7 10h10M7 14h10"/>
-                    </svg>
-                  </div>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Total Income</p>
-                  <p className="text-2xl font-bold mt-1 tabular-nums">₦{incomeData?.totalIncome?.toLocaleString() ?? "0"}</p>
-                </div>
-
-                {/* Payment Count Card */}
-                <div className="bg-card border border-border rounded p-4">
-                  <div className="w-8 h-8 rounded bg-secondary/50 flex items-center justify-center mb-3">
-                    <CreditCard size={16} className="text-muted-foreground" />
-                  </div>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Payment Count</p>
-                  <p className="text-2xl font-bold mt-1 tabular-nums">{incomeData?.paymentCount?.toLocaleString() ?? "0"}</p>
-                </div>
-              </div>
-
-              {/* By Source Section */}
-              <div className="bg-card border border-border rounded p-4">
-                <h3 className="text-sm font-semibold mb-3">Income by Source</h3>
-                <div className="space-y-4">{/* WEB */}
-                  {(() => {
-                    const webSource = incomeData?.bySource?.find(s => s.key === "WEB");
-                    return webSource && (
-                      <div className="border-b border-border pb-3">
-                        <div className="flex items-center justify-between mb-2">
-                          <div className="flex items-center gap-2">
-                            <div className="w-8 h-8 rounded bg-secondary/50 flex items-center justify-center">
-                              <Users size={16} className="text-muted-foreground" />
-                            </div>
-                            <div>
-                              <p className="font-medium text-[13px]">WEB</p>
-                              <p className="text-xs text-muted-foreground">{webSource?.count ?? 0} payments</p>
-                            </div>
-                          </div>
-                          <p className="font-bold text-sm tabular-nums">₦{webSource?.amount?.toLocaleString() ?? "0"}</p>
-                        </div>
-                        {/* By Origin breakdown */}
-                        {(webSource?.byOrigin?.length ?? 0) > 0 && (
-                          <div className="ml-10 space-y-1.5">
-                            {(webSource?.byOrigin ?? []).map((origin) => (
-                              <div key={origin.key} className="flex items-center justify-between text-[13px]">
-                                <span className="text-muted-foreground">{origin.key}</span>
-                                <div className="flex items-center gap-2">
-                                  <Badge className="bg-secondary text-muted-foreground text-xs">{origin.count}</Badge>
-                                  <span className="font-medium tabular-nums">₦{origin.amount.toLocaleString()}</span>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })()}
-
-                  {/* AIRTIME */}
-                  {(() => {
-                    const airtimeSource = incomeData?.bySource?.find(s => s.key === "AIRTIME");
-                    return airtimeSource && (
-                      <div className="border-b border-border pb-3">
-                        <div className="flex items-center justify-between mb-2">
-                          <div className="flex items-center gap-2">
-                            <div className="w-8 h-8 rounded bg-secondary/50 flex items-center justify-center">
-                              <Smartphone size={16} className="text-muted-foreground" />
-                            </div>
-                            <div>
-                              <p className="font-medium text-[13px]">AIRTIME</p>
-                              <p className="text-xs text-muted-foreground">{airtimeSource?.count ?? 0} payments</p>
-                            </div>
-                          </div>
-                          <p className="font-bold text-lg">₦{airtimeSource?.amount?.toLocaleString() ?? "0"}</p>
-                        </div>
-                        {/* By Origin breakdown */}
-                        {(airtimeSource?.byOrigin?.length ?? 0) > 0 && (
-                          <div className="ml-12 space-y-2">
-                            {(airtimeSource?.byOrigin ?? []).map((origin) => (
-                              <div key={origin.key} className="flex items-center justify-between text-sm">
-                                <span className="text-muted-foreground">{origin.key}</span>
-                                <div className="flex items-center gap-3">
-                                  <Badge className="bg-secondary text-muted-foreground text-xs">{origin.count}</Badge>
-                                  <span className="font-medium">₦{origin.amount.toLocaleString()}</span>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })()}
-
-                  {/* USSD */}
-                  {(() => {
-                    const ussdSource = incomeData?.bySource?.find(s => s.key === "USSD");
-                    return ussdSource && (
-                      <div>
-                        <div className="flex items-center justify-between mb-3">
-                          <div className="flex items-center gap-3">
-                            <div className="h-10 w-10 rounded-lg bg-teal-500/20 flex items-center justify-center">
-                              <Smartphone size={20} className="text-teal-500" />
-                            </div>
-                            <div>
-                              <p className="font-medium">USSD</p>
-                              <p className="text-xs text-muted-foreground">{ussdSource?.count ?? 0} payments</p>
-                            </div>
-                          </div>
-                          <p className="font-bold text-lg">₦{ussdSource?.amount?.toLocaleString() ?? "0"}</p>
-                        </div>
-                        {/* By Origin breakdown */}
-                        {(ussdSource?.byOrigin?.length ?? 0) > 0 && (
-                          <div className="ml-12 space-y-2">
-                            {(ussdSource?.byOrigin ?? []).map((origin) => (
-                              <div key={origin.key} className="flex items-center justify-between text-sm">
-                                <span className="text-muted-foreground">{origin.key}</span>
-                                <div className="flex items-center gap-3">
-                                  <Badge className="bg-secondary text-muted-foreground text-xs">{origin.count}</Badge>
-                                  <span className="font-medium">₦{origin.amount.toLocaleString()}</span>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })()}
-                </div>
-              </div>
-
-              {/* Telco Total Section */}
-              <div className="bg-card border border-border rounded-2xl p-6">
-                <h3 className="font-semibold mb-4">Telco Total (AIRTIME + USSD)</h3>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="h-12 w-12 rounded-xl bg-indigo-500/20 flex items-center justify-center">
-                      <Smartphone size={24} className="text-indigo-500" />
-                    </div>
-                    <div>
-                      <p className="text-sm text-muted-foreground">Combined Telco Revenue</p>
-                      <p className="text-xs text-muted-foreground mt-0.5">{incomeData?.telcoTotal?.count ?? 0} payments</p>
-                    </div>
-                  </div>
-                  <p className="text-2xl font-extrabold">₦{incomeData?.telcoTotal?.amount?.toLocaleString() ?? "0"}</p>
-                </div>
-              </div>
-
-              {/* By Product Section */}
-              <div className="bg-card border border-border rounded-2xl p-6">
-                <h3 className="font-semibold mb-4">Income by Product</h3>
-                <div className="space-y-4">
-                  {/* Subscriptions */}
-                  {(() => {
-                    const subscriptions = incomeData?.byProduct?.find(p => p.key === "SUBSCRIPTIONS");
-                    return subscriptions && (
-                      <div className="flex items-center justify-between py-3 border-b border-border">
-                        <div className="flex items-center gap-3">
-                          <div className="h-10 w-10 rounded-lg bg-blue-500/20 flex items-center justify-center">
-                            <FileBarChart2 size={20} className="text-blue-500" />
-                          </div>
-                          <div>
-                            <p className="font-medium">Subscriptions</p>
-                            <p className="text-xs text-muted-foreground">{subscriptions?.count ?? 0} payments</p>
-                          </div>
-                        </div>
-                        <p className="font-bold text-lg">₦{subscriptions?.amount?.toLocaleString() ?? "0"}</p>
-                      </div>
-                    );
-                  })()}
-
-                  {/* Token Top-ups */}
-                  {(() => {
-                    const tokenTopups = incomeData?.byProduct?.find(p => p.key === "TOKEN_TOPUPS");
-                    return tokenTopups && (
-                      <div className="flex items-center justify-between py-3">
-                        <div className="flex items-center gap-3">
-                          <div className="h-10 w-10 rounded-lg bg-yellow-500/20 flex items-center justify-center">
-                            <CreditCard size={20} className="text-yellow-500" />
-                          </div>
-                          <div>
-                            <p className="font-medium">Token Top-ups</p>
-                            <p className="text-xs text-muted-foreground">{tokenTopups?.count ?? 0} payments</p>
-                          </div>
-                        </div>
-                        <p className="font-bold text-lg">₦{tokenTopups?.amount?.toLocaleString() ?? "0"}</p>
-                      </div>
-                    );
-                  })()}
-                </div>
-              </div>
-            </>
-          )}
-
-          {/* Empty State */}
-          {!incomeLoading && !incomeData && !incomeError && (
-            <div className="bg-card border border-border rounded p-12 text-center">
-              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mx-auto text-muted-foreground mb-4">
-                <path d="M21 8v8M3 8v8M7 4h10v16H7z"/>
-                <path d="M7 10h10M7 14h10"/>
-              </svg>
-              <p className="text-muted-foreground text-sm">Select a date range and click Apply Filters to view income data.</p>
-            </div>
-          )}
-        </>
-      )}
+      {/* Money Received Tab */}
+      {activeTab === "income" && <MoneyReceivedReport />}
     </div>
   );
 }
