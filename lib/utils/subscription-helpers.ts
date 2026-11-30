@@ -64,18 +64,21 @@ export function canBuyPlan(dashboard: PlayerDashboard | undefined | null): CanBu
 /**
  * Format plan allowance text for display
  * 
- * Shows simple, consumer-friendly text:
- * - Daily: "1 play • Valid for 1 day"
- * - Weekly: "3 plays • Valid for 7 days"  
- * - Monthly: "7 plays • Valid for 30 days"
+ * Shows simple, consumer-friendly text with token period:
+ * - Daily: "1 token / day"
+ * - Weekly: "3 tokens / week"  
+ * - Monthly: "7 tokens / month"
+ * - Unlimited: "Unlimited plays"
  */
 export function formatPlanAllowance(pkg: SubscriptionPackage): string {
-  if (pkg.attemptsIncluded === null) {
-    // Duration only
-    return `Valid for ${pkg.durationDays} day${pkg.durationDays === 1 ? '' : 's'}`;
+  if (pkg.attemptsIncluded === null || pkg.attemptsPeriod === null) {
+    return "Unlimited plays";
   }
 
-  return `${pkg.attemptsIncluded} play${pkg.attemptsIncluded === 1 ? '' : 's'} • Valid for ${pkg.durationDays} day${pkg.durationDays === 1 ? '' : 's'}`;
+  const tokenLabel = pkg.attemptsIncluded === 1 ? "token" : "tokens";
+  const periodLabel = pkg.attemptsPeriod === "DAY" ? "day" : pkg.attemptsPeriod === "WEEK" ? "week" : "month";
+  
+  return `${pkg.attemptsIncluded} ${tokenLabel} / ${periodLabel}`;
 }
 
 /**

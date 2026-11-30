@@ -3,6 +3,60 @@
  * Removes "Raffle" terminology while preserving API compatibility
  */
 
+/**
+ * Map field names to human-readable labels
+ */
+export function getFieldLabel(fieldName: string): string {
+  const fieldLabels: Record<string, string> = {
+    // Package fields
+    attemptsIncluded: "Tokens included",
+    attemptsPeriod: "Token period",
+    durationDays: "Duration (Days)",
+    
+    // Common fields
+    name: "Name",
+    fee: "Fee",
+    active: "Active",
+    email: "Email",
+    phoneNumber: "Phone Number",
+    accountNumber: "Account Number",
+    bankCode: "Bank Code",
+    bankName: "Bank Name",
+    payoutReference: "Payout Reference",
+    amount: "Amount",
+    
+    // Add more as needed
+  };
+  
+  return fieldLabels[fieldName] || humanizeKey(fieldName);
+}
+
+/**
+ * Map enum values to human-readable labels
+ */
+export function getEnumLabel(enumValue: string): string {
+  const enumLabels: Record<string, string> = {
+    // attemptsPeriod values
+    DAY: "Day",
+    WEEK: "Week",
+    MONTH: "Month",
+    
+    // Other enum values as needed
+  };
+  
+  return enumLabels[enumValue] || enumValue;
+}
+
+/**
+ * Convert camelCase to Title Case
+ */
+function humanizeKey(key: string): string {
+  return key
+    .replace(/([A-Z])/g, " $1")
+    .replace(/^./, (str) => str.toUpperCase())
+    .trim();
+}
+
 export function cleanLabel(text: string | null | undefined): string {
   if (!text) return "";
   

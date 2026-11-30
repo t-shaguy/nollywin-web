@@ -16,8 +16,8 @@ export interface SubscriptionPackage {
   durationDays: number;
   fee: number; // in Naira
   active: boolean;
-  attemptsIncluded: number;
-  attemptsPeriod: "DAY" | "MONTH" | string;
+  attemptsIncluded: number | null;
+  attemptsPeriod: "DAY" | "WEEK" | "MONTH" | null;
 }
 
 export interface UserSubscription {

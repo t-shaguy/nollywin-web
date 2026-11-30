@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDateTime } from "@/lib/utils/date-format";
-import { cleanLabel } from "@/lib/utils/label-cleaner";
+import { cleanLabel, getFieldLabel, getEnumLabel } from "@/lib/utils/label-cleaner";
 import { getChangeRequestFile } from "@/lib/api/admin";
 import type { ChangeRequest } from "@/lib/api/admin";
 
@@ -271,14 +271,6 @@ export function ApprovalDetailDrawer({
     return true;
   });
 
-  // Humanize field key
-  const humanizeKey = (key: string): string => {
-    return key
-      .replace(/([A-Z])/g, " $1")
-      .replace(/^./, (str) => str.toUpperCase())
-      .trim();
-  };
-
   // Format field value for display
   const formatValue = (key: string, value: any): React.ReactNode => {
     if (key.toLowerCase().includes("accountnumber")) {
@@ -307,6 +299,9 @@ export function ApprovalDetailDrawer({
           </div>
         </div>
       );
+    }
+    if (key === "attemptsPeriod" && typeof value === "string") {
+      return getEnumLabel(value);
     }
     if (typeof value === "boolean") return value ? "Yes" : "No";
     if (typeof value === "object") return JSON.stringify(value, null, 2);
@@ -452,7 +447,7 @@ export function ApprovalDetailDrawer({
                   {nonEmptyFields.map(([key, value]) => (
                     <div key={key} className="bg-muted/30 rounded-lg p-3">
                       <div className="text-xs font-medium text-muted-foreground mb-1">
-                        {cleanLabel(humanizeKey(key))}
+                        {getFieldLabel(key)}
                       </div>
                       <div className="text-sm break-words whitespace-pre-wrap">
                         {formatValue(key, value)}

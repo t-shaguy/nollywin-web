@@ -139,13 +139,13 @@ export interface AdminUserDetail {
 // ============================================================================
 
 export interface SubscriptionPackage {
-  id: number;
+  id: string;
   name: string;
   durationDays: number;
   fee: number; // in Naira (not kobo)
   active: boolean;
-  attemptsIncluded: number; // READ-ONLY
-  attemptsPeriod: string; // READ-ONLY, e.g. "DAILY"
+  attemptsIncluded: number | null;
+  attemptsPeriod: "DAY" | "WEEK" | "MONTH" | null;
   [key: string]: unknown;
 }
 
@@ -154,13 +154,17 @@ export interface CreatePackageRequest {
   durationDays: number;
   fee: number; // in Naira (not kobo)
   active: boolean;
+  attemptsIncluded: number;
+  attemptsPeriod: "DAY" | "WEEK" | "MONTH";
 }
 
 export interface UpdatePackageRequest {
-  name?: string;
-  durationDays?: number;
-  fee?: number; // in Naira (not kobo)
-  active?: boolean;
+  name: string;
+  durationDays: number;
+  fee: number; // in Naira (not kobo)
+  active: boolean;
+  attemptsIncluded: number;
+  attemptsPeriod: "DAY" | "WEEK" | "MONTH";
 }
 
 // ============================================================================
@@ -464,7 +468,7 @@ export async function createPackage(data: CreatePackageRequest): Promise<MakerCh
  * 
  * Returns changeRequestId, NOT the updated package
  */
-export async function updatePackage(id: number, data: UpdatePackageRequest): Promise<MakerCheckerWriteResponse> {
+export async function updatePackage(id: string, data: UpdatePackageRequest): Promise<MakerCheckerWriteResponse> {
   return adminApiClient<MakerCheckerWriteResponse>(`/api/v1/admin/packages/${id}`, {
     method: "PUT",
     body: JSON.stringify(data),
@@ -475,7 +479,7 @@ export async function updatePackage(id: number, data: UpdatePackageRequest): Pro
  * Disable a subscription package (MAKER-CHECKER)
  * POST /api/v1/admin/packages/{id}/disable
  */
-export async function disablePackage(id: number): Promise<MakerCheckerWriteResponse> {
+export async function disablePackage(id: string): Promise<MakerCheckerWriteResponse> {
   return adminApiClient<MakerCheckerWriteResponse>(`/api/v1/admin/packages/${id}/disable`, {
     method: "POST",
   });
@@ -485,7 +489,7 @@ export async function disablePackage(id: number): Promise<MakerCheckerWriteRespo
  * Enable a subscription package (MAKER-CHECKER)
  * POST /api/v1/admin/packages/{id}/enable
  */
-export async function enablePackage(id: number): Promise<MakerCheckerWriteResponse> {
+export async function enablePackage(id: string): Promise<MakerCheckerWriteResponse> {
   return adminApiClient<MakerCheckerWriteResponse>(`/api/v1/admin/packages/${id}/enable`, {
     method: "POST",
   });

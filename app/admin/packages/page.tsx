@@ -20,6 +20,8 @@ interface PackageFormData {
   durationDays: number;
   fee: number; // in Naira (backend expects Naira)
   active: boolean;
+  attemptsIncluded: number;
+  attemptsPeriod: "DAY" | "WEEK" | "MONTH";
 }
 
 export default function PackagesPage() {
@@ -59,6 +61,8 @@ export default function PackagesPage() {
       durationDays: pkg.durationDays,
       fee: pkg.fee, // Already in Naira
       active: pkg.active,
+      attemptsIncluded: pkg.attemptsIncluded || 1,
+      attemptsPeriod: pkg.attemptsPeriod || "DAY",
     });
   };
 
@@ -73,8 +77,10 @@ export default function PackagesPage() {
       const updateData: UpdatePackageRequest = {
         name: data.name,
         durationDays: data.durationDays,
-        fee: data.fee, // Already in Naira
+        fee: data.fee,
         active: data.active,
+        attemptsIncluded: data.attemptsIncluded,
+        attemptsPeriod: data.attemptsPeriod,
       };
       
       const response = await updatePackage(editingPackage.id, updateData);
@@ -102,8 +108,10 @@ export default function PackagesPage() {
       const createData: CreatePackageRequest = {
         name: data.name,
         durationDays: data.durationDays,
-        fee: data.fee, // Already in Naira
+        fee: data.fee,
         active: data.active,
+        attemptsIncluded: data.attemptsIncluded,
+        attemptsPeriod: data.attemptsPeriod,
       };
       
       const response = await createPackage(createData);
@@ -125,6 +133,18 @@ export default function PackagesPage() {
   // Format naira (already in Naira from backend)
   const formatNaira = (naira: number) => {
     return `₦${naira.toLocaleString()}`;
+  };
+
+  // Format play limit
+  const formatPlayLimit = (attemptsIncluded: number | null, attemptsPeriod: string | null) => {
+    if (attemptsIncluded === null || attemptsPeriod === null) {
+      return "No limit set";
+    }
+    
+    const periodLabel = attemptsPeriod === "DAY" ? "day" : attemptsPeriod === "WEEK" ? "week" : "month";
+    const tokenLabel = attemptsIncluded === 1 ? "token" : "tokens";
+    
+    return `${attemptsIncluded} ${tokenLabel} per ${periodLabel}`;
   };
 
   if (loading) {
@@ -199,10 +219,18 @@ export default function PackagesPage() {
                 {pkg.durationDays} {pkg.durationDays === 1 ? 'day' : 'days'}
               </p>
               
-              {/* Attempts info */}
-              <p className="text-sm text-muted-foreground mb-4">
-                {pkg.attemptsIncluded} attempts {pkg.attemptsPeriod?.toLowerCase()}
-              </p>
+              {/* Play limit */}
+              {pkg.attemptsIncluded !== null && pkg.attemptsPeriod !== null ? (
+                <p className="text-sm text-muted-foreground mb-4">
+                  {formatPlayLimit(pkg.attemptsIncluded, pkg.attemptsPeriod)}
+                </p>
+              ) : (
+                <div className="mb-4">
+                  <span className="inline-block rounded px-2 py-1 text-xs font-medium bg-secondary border border-border text-muted-foreground">
+                    No limit set
+                  </span>
+                </div>
+              )}
               
               {/* Status badge */}
               <div className={`mb-4 rounded px-3 py-1.5 text-xs font-medium ${
@@ -287,6 +315,34 @@ export default function PackagesPage() {
               {...register("fee", { required: "Fee is required", valueAsNumber: true, min: 0 })}
             />
             
+            <AdminInput
+              label="Tokens included"
+              type="number"
+              placeholder="3"
+              helper="Each game uses 1 token. Players get this many games per period."
+              error={errors.attemptsIncluded?.message}
+              {...register("attemptsIncluded", { 
+                required: "Tokens included is required", 
+                valueAsNumber: true, 
+                min: { value: 1, message: "Minimum 1 token" } 
+              })}
+            />
+            
+            <div>
+              <label className="block text-sm font-medium mb-1.5">Token period</label>
+              <select
+                {...register("attemptsPeriod", { required: "Token period is required" })}
+                className="w-full px-3 h-9 text-[13px] rounded border border-border bg-background"
+              >
+                <option value="DAY">Day</option>
+                <option value="WEEK">Week</option>
+                <option value="MONTH">Month</option>
+              </select>
+              {errors.attemptsPeriod && (
+                <p className="text-xs text-destructive mt-1">{errors.attemptsPeriod.message}</p>
+              )}
+            </div>
+            
             <div className="flex items-center gap-3">
               <input
                 type="checkbox"
@@ -297,17 +353,6 @@ export default function PackagesPage() {
               <label htmlFor="active-edit" className="text-sm font-medium cursor-pointer text-foreground">
                 Active (visible to users)
               </label>
-            </div>
-            
-            {/* Read-only info */}
-            <div className="bg-secondary/30 rounded p-3 text-sm border border-border">
-              <p className="font-medium mb-2 text-foreground">Read-only fields</p>
-              <p className="text-xs text-muted-foreground">
-                • Attempts: {editingPackage.attemptsIncluded} {editingPackage.attemptsPeriod?.toLowerCase()}
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                These fields cannot be edited from the admin panel.
-              </p>
             </div>
           </form>
         </AdminModal>
@@ -371,6 +416,35 @@ export default function PackagesPage() {
             error={errors.fee?.message}
             {...register("fee", { required: "Fee is required", valueAsNumber: true, min: 0 })}
           />
+          
+          <AdminInput
+            label="Tokens included"
+            type="number"
+            placeholder="3"
+            helper="Each game uses 1 token. Players get this many games per period."
+            error={errors.attemptsIncluded?.message}
+            {...register("attemptsIncluded", { 
+              required: "Tokens included is required", 
+              valueAsNumber: true, 
+              min: { value: 1, message: "Minimum 1 token" } 
+            })}
+          />
+          
+          <div>
+            <label className="block text-sm font-medium mb-1.5">Token period</label>
+            <select
+              {...register("attemptsPeriod", { required: "Token period is required" })}
+              className="w-full px-3 h-9 text-[13px] rounded border border-border bg-background"
+            >
+              <option value="">Select period...</option>
+              <option value="DAY">Day</option>
+              <option value="WEEK">Week</option>
+              <option value="MONTH">Month</option>
+            </select>
+            {errors.attemptsPeriod && (
+              <p className="text-xs text-destructive mt-1">{errors.attemptsPeriod.message}</p>
+            )}
+          </div>
           
           <div className="flex items-center gap-3">
             <input
