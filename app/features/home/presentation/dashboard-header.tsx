@@ -119,12 +119,12 @@ export function DashboardHeader({
                 </p>
               )}
               {noPlan && (
-                <Link href="/store" className="text-xs text-primary hover:underline mt-0.5">
+                <Link href="/store" className="text-xs text-primary hover:underline mt-0.5 min-h-[44px] inline-flex items-center px-2">
                   Browse plans
                 </Link>
               )}
               {noTokensLeft && (
-                <Link href="/store" className="text-xs text-primary hover:underline mt-0.5">
+                <Link href="/store" className="text-xs text-primary hover:underline mt-0.5 min-h-[44px] inline-flex items-center px-2">
                   Buy a new plan
                 </Link>
               )}

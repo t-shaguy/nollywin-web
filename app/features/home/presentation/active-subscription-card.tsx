@@ -38,7 +38,7 @@ export function ActiveSubscriptionCard({
         </div>
         <p className="font-bold text-base md:text-lg break-words w-full">{statusText}</p>
         <p className="text-xs md:text-sm text-muted-foreground mt-1 break-words w-full">{expiryText}</p>
-        <Link href="/store" className="text-primary text-xs md:text-sm font-medium hover:underline mt-3 min-h-[36px] flex items-center">
+        <Link href="/store" className="text-primary text-xs md:text-sm font-medium hover:underline mt-3 min-h-[44px] px-2 inline-flex items-center justify-center">
           {hasActiveSubscription ? "Manage Plan" : "Choose a Plan"}
         </Link>
       </div>

@@ -207,7 +207,7 @@ export default function NotificationsPage() {
           <div className="flex items-center gap-3">
             <button
               onClick={() => router.back()}
-              className="h-9 w-9 rounded-full flex items-center justify-center hover:bg-secondary transition-colors"
+              className="h-11 w-11 min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center hover:bg-secondary transition-colors"
               aria-label="Go back"
             >
               <ArrowLeft size={20} />
@@ -284,10 +284,10 @@ export default function NotificationsPage() {
                     )}
                     <button
                       onClick={(e) => handleDelete(notification.id, e)}
-                      className="ml-1 h-6 w-6 rounded-full flex items-center justify-center hover:bg-secondary/50 transition-colors text-muted-foreground hover:text-foreground"
+                      className="ml-1 h-11 w-11 min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center hover:bg-secondary/50 transition-colors text-muted-foreground hover:text-foreground"
                       aria-label="Delete notification"
                     >
-                      <X size={14} />
+                      <X size={18} />
                     </button>
                   </div>
                 </div>

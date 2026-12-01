@@ -102,7 +102,7 @@ export function AvatarUpload({ currentUrl }: { currentUrl?: string }) {
         type="button" 
         onClick={() => fileRef.current?.click()} 
         disabled={uploading}
-        className="text-primary text-sm font-medium hover:underline disabled:opacity-50"
+        className="text-primary text-sm font-medium hover:underline disabled:opacity-50 min-h-[44px] px-3 inline-flex items-center justify-center"
       >
         Change photo
       </button>

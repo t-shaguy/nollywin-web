@@ -48,14 +48,14 @@ export function PerformanceChart({ data }: { data: DataPoint[] }) {
           <button
             type="button"
             onClick={() => setView("line")}
-            className={`px-3 sm:px-4 py-1.5 rounded-full transition-colors min-h-[36px] ${view === "line" ? "bg-primary text-white" : "text-muted-foreground"}`}
+            className={`px-3 sm:px-4 py-2.5 min-h-[44px] rounded-full transition-colors ${view === "line" ? "bg-primary text-white" : "text-muted-foreground"}`}
           >
             Line
           </button>
           <button
             type="button"
             onClick={() => setView("bar")}
-            className={`px-3 sm:px-4 py-1.5 rounded-full transition-colors min-h-[36px] ${view === "bar" ? "bg-primary text-white" : "text-muted-foreground"}`}
+            className={`px-3 sm:px-4 py-2.5 min-h-[44px] rounded-full transition-colors ${view === "bar" ? "bg-primary text-white" : "text-muted-foreground"}`}
           >
             Bar
           </button>

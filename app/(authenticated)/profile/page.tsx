@@ -222,7 +222,7 @@ function ProfileContent() {
               </div>
               <button 
                 onClick={() => setEditingName(true)}
-                className="text-xs sm:text-sm font-medium flex-shrink-0 min-h-[36px] px-2 text-[var(--color-brand)]" 
+                className="text-xs sm:text-sm font-medium flex-shrink-0 min-h-[44px] min-w-[44px] px-3 text-[var(--color-brand)] inline-flex items-center justify-center" 
               >
                 Edit
               </button>

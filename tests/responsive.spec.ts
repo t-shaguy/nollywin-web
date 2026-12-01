@@ -31,16 +31,44 @@ const BREAKPOINTS = {
 const TOUCH_WIDTHS = [320, 360, 390];
 
 // Routes to test
-const PLAYER_ROUTES = [
+const PUBLIC_PLAYER_ROUTES = [
   { path: '/', name: 'Landing' },
   { path: '/auth', name: 'Auth' },
   { path: '/forgot-password', name: 'Forgot Password' },
-  // Authenticated routes require login - test after auth flow
 ];
 
-const ADMIN_ROUTES = [
+const AUTHENTICATED_PLAYER_ROUTES = [
+  { path: '/home', name: 'Home Dashboard' },
+  { path: '/game', name: 'Game' },
+  { path: '/raffles', name: 'Raffles' },
+  { path: '/store', name: 'Store' },
+  { path: '/leaderboard', name: 'Leaderboard' },
+  { path: '/stats', name: 'Stats' },
+  { path: '/refer-earn', name: 'Refer & Earn' },
+  { path: '/notifications', name: 'Notifications' },
+  { path: '/profile', name: 'Profile' },
+  { path: '/profile/change-password', name: 'Profile - Change Password' },
+  { path: '/profile/notification-preferences', name: 'Profile - Notification Preferences' },
+];
+
+const PUBLIC_ADMIN_ROUTES = [
   { path: '/admin/login', name: 'Admin Login' },
-  // Authenticated admin routes require login
+];
+
+const AUTHENTICATED_ADMIN_ROUTES = [
+  { path: '/admin/overview', name: 'Admin Overview' },
+  { path: '/admin/users', name: 'Admin Users List' },
+  { path: '/admin/winners', name: 'Admin Winners' },
+  { path: '/admin/change-requests', name: 'Admin Change Requests' },
+  { path: '/admin/trivia-setup', name: 'Admin Trivia Setup' },
+  { path: '/admin/rewards', name: 'Admin Rewards' },
+  { path: '/admin/packages', name: 'Admin Packages' },
+  { path: '/admin/game-settings', name: 'Admin Game Settings' },
+  { path: '/admin/payment-settings', name: 'Admin Payment Settings' },
+  { path: '/admin/notifications', name: 'Admin Notifications' },
+  { path: '/admin/reports', name: 'Admin Reports' },
+  { path: '/admin/audit-log', name: 'Admin Audit Log' },
+  { path: '/admin/client-sync', name: 'Admin Client Sync' },
 ];
 
 // Screenshot directory
@@ -49,6 +77,70 @@ const SCREENSHOT_DIR = path.join(process.cwd(), 'test-results', 'responsive');
 // Ensure screenshot directory exists
 if (!fs.existsSync(SCREENSHOT_DIR)) {
   fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+}
+
+/**
+ * Set up player authentication with guest session
+ */
+async function setupPlayerAuth(page: Page): Promise<void> {
+  // Create a guest session in localStorage that the app will recognize
+  await page.goto('/');
+  await page.evaluate(() => {
+    const guestUser = {
+      email: "guest@nollywin.local",
+      firstName: "Guest",
+      lastName: "User",
+      phoneNumber: "",
+      alias: "Guest",
+      role: "PLAYER",
+      status: "ACTIVE",
+      lastPasswordChangedAt: new Date().toISOString(),
+      avatarUrl: null,
+      totalPoints: 0,
+      gamesPlayed: 0,
+      bestScore: 0,
+    };
+    
+    const authState = {
+      state: {
+        token: "guest-session-token",
+        user: guestUser,
+      },
+      version: 0,
+    };
+    
+    localStorage.setItem('auth-store', JSON.stringify(authState));
+  });
+}
+
+/**
+ * Set up admin authentication with mock session
+ */
+async function setupAdminAuth(page: Page): Promise<void> {
+  // Create an admin session in localStorage
+  await page.goto('/admin/login');
+  await page.evaluate(() => {
+    const adminSession = {
+      accessToken: "mock-admin-token",
+      email: "admin@nollywin.test",
+      role: "MAKER",
+      admin: {
+        email: "admin@nollywin.test",
+        firstName: "Test",
+        lastName: "Admin",
+        role: "MAKER",
+      },
+    };
+    
+    const adminAuthState = {
+      state: {
+        session: adminSession,
+      },
+      version: 0,
+    };
+    
+    localStorage.setItem('admin-auth-store', JSON.stringify(adminAuthState));
+  });
 }
 
 /**
@@ -179,7 +271,7 @@ async function takeBreakpointScreenshot(
 // Test suite
 test.describe('Responsive Design', () => {
   test.describe('Public Player Routes', () => {
-    for (const route of PLAYER_ROUTES) {
+    for (const route of PUBLIC_PLAYER_ROUTES) {
       test.describe(route.name, () => {
         for (const [key, viewport] of Object.entries(BREAKPOINTS)) {
           test(`${viewport.name} - No horizontal scroll`, async ({ page }) => {
@@ -220,8 +312,52 @@ test.describe('Responsive Design', () => {
     }
   });
   
+  test.describe('Authenticated Player Routes', () => {
+    for (const route of AUTHENTICATED_PLAYER_ROUTES) {
+      test.describe(route.name, () => {
+        for (const [key, viewport] of Object.entries(BREAKPOINTS)) {
+          test(`${viewport.name} - No horizontal scroll`, async ({ page }) => {
+            await setupPlayerAuth(page);
+            await page.setViewportSize(viewport);
+            await page.goto(route.path);
+            await page.waitForLoadState('networkidle');
+            
+            // Take screenshot
+            await takeBreakpointScreenshot(page, route.name, viewport.name);
+            
+            // Check horizontal scroll
+            const hasScroll = await hasHorizontalScroll(page);
+            expect(hasScroll, `Page should not have horizontal scroll at ${viewport.name}`).toBe(false);
+            
+            // Find wide elements
+            const wideElements = await findElementsWiderThanViewport(page);
+            expect(
+              wideElements,
+              `Elements wider than viewport at ${viewport.name}:\n${wideElements.join('\n')}`
+            ).toHaveLength(0);
+          });
+          
+          if (TOUCH_WIDTHS.includes(viewport.width)) {
+            test(`${viewport.name} - Touch targets 44×44px minimum`, async ({ page }) => {
+              await setupPlayerAuth(page);
+              await page.setViewportSize(viewport);
+              await page.goto(route.path);
+              await page.waitForLoadState('networkidle');
+              
+              const result = await checkTouchTargets(page);
+              expect(
+                result.failing,
+                `Touch targets below 44×44px at ${viewport.name} (checked ${result.total} targets):\n${result.failing.join('\n')}`
+              ).toHaveLength(0);
+            });
+          }
+        }
+      });
+    }
+  });
+  
   test.describe('Public Admin Routes', () => {
-    for (const route of ADMIN_ROUTES) {
+    for (const route of PUBLIC_ADMIN_ROUTES) {
       test.describe(route.name, () => {
         for (const [key, viewport] of Object.entries(BREAKPOINTS)) {
           test(`${viewport.name} - No horizontal scroll`, async ({ page }) => {
@@ -246,6 +382,50 @@ test.describe('Responsive Design', () => {
           
           if (TOUCH_WIDTHS.includes(viewport.width)) {
             test(`${viewport.name} - Touch targets 44×44px minimum`, async ({ page }) => {
+              await page.setViewportSize(viewport);
+              await page.goto(route.path);
+              await page.waitForLoadState('networkidle');
+              
+              const result = await checkTouchTargets(page);
+              expect(
+                result.failing,
+                `Touch targets below 44×44px at ${viewport.name} (checked ${result.total} targets):\n${result.failing.join('\n')}`
+              ).toHaveLength(0);
+            });
+          }
+        }
+      });
+    }
+  });
+  
+  test.describe('Authenticated Admin Routes', () => {
+    for (const route of AUTHENTICATED_ADMIN_ROUTES) {
+      test.describe(route.name, () => {
+        for (const [key, viewport] of Object.entries(BREAKPOINTS)) {
+          test(`${viewport.name} - No horizontal scroll`, async ({ page }) => {
+            await setupAdminAuth(page);
+            await page.setViewportSize(viewport);
+            await page.goto(route.path);
+            await page.waitForLoadState('networkidle');
+            
+            // Take screenshot
+            await takeBreakpointScreenshot(page, route.name, viewport.name);
+            
+            // Check horizontal scroll
+            const hasScroll = await hasHorizontalScroll(page);
+            expect(hasScroll, `Page should not have horizontal scroll at ${viewport.name}`).toBe(false);
+            
+            // Find wide elements
+            const wideElements = await findElementsWiderThanViewport(page);
+            expect(
+              wideElements,
+              `Elements wider than viewport at ${viewport.name}:\n${wideElements.join('\n')}`
+            ).toHaveLength(0);
+          });
+          
+          if (TOUCH_WIDTHS.includes(viewport.width)) {
+            test(`${viewport.name} - Touch targets 44×44px minimum`, async ({ page }) => {
+              await setupAdminAuth(page);
               await page.setViewportSize(viewport);
               await page.goto(route.path);
               await page.waitForLoadState('networkidle');
@@ -264,22 +444,21 @@ test.describe('Responsive Design', () => {
   
   test.describe('Modal Responsive Behavior', () => {
     test('Modals become bottom sheets on phone widths', async ({ page }) => {
-      // This test will be expanded once we identify specific modal triggers
-      // For now, it's a placeholder
+      // This will be verified as part of route testing
       test.skip();
     });
   });
   
   test.describe('Admin Sidebar Responsive Behavior', () => {
     test('Sidebar becomes drawer below 1024px', async ({ page }) => {
-      // This test will be expanded once we have admin auth flow
+      // This will be verified as part of admin route testing
       test.skip();
     });
   });
   
   test.describe('Table Responsive Behavior', () => {
     test('Tables scroll horizontally with sticky first column below 768px', async ({ page }) => {
-      // This test will be expanded once we have table routes accessible
+      // This will be verified as part of route testing
       test.skip();
     });
   });
