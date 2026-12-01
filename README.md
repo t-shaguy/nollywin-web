@@ -37,6 +37,17 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 ## Code Style Guidelines
 
+### Responsive Design
+**Required:** Every screen must be responsive at 320, 360, 390, 768, 1024, and 1440px breakpoints before it's marked done. See `.kiro/steering/responsive-design.md` for the complete ruleset.
+
+Key requirements:
+- No horizontal page scrolling (tables may scroll inside cards with visible hints)
+- Mobile-first approach using Tailwind's responsive prefixes
+- 44×44px minimum touch targets on phones with 8px spacing
+- Use `dvh`/`svh` for full-height layouts, never plain `100vh`
+- Modals become bottom sheets on phones (max 90dvh), centered dialogs on tablets+
+- Run `npm run test:responsive` before marking work complete
+
 ### Never Render Raw JSON
 **Important:** Never display `JSON.stringify()` output or raw JSON strings to users in either admin or player UI. Always use the `DetailValue` and `DetailList` components from `components/admin/value-renderer.tsx` to render structured data with proper formatting, humanized keys, and responsive layouts.
 

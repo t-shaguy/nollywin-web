@@ -141,7 +141,7 @@ export function AdminLoginForm() {
         {/* Back Button */}
         <button
           onClick={() => router.push("/")}
-          className="text-white/70 hover:text-white transition-colors flex items-center gap-2 text-sm mb-7"
+          className="text-white/70 hover:text-white transition-colors flex items-center gap-2 text-sm mb-7 min-h-[44px] min-w-[44px] -ml-2 pl-2 pr-4 rounded-lg"
         >
           <ArrowLeft size={16} />
           <span>Back</span>
@@ -182,7 +182,8 @@ export function AdminLoginForm() {
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/60 transition-colors"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/60 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
+                aria-label={showPassword ? "Hide password" : "Show password"}
               >
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>

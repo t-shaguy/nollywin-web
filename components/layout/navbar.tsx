@@ -44,28 +44,28 @@ export function Navbar() {
               {/* User avatar/initials linking to home */}
               <Link 
                 href="/home"
-                className="flex items-center gap-2 hover:opacity-80 transition-opacity"
+                className="flex items-center gap-2 hover:opacity-80 transition-opacity min-h-[44px] min-w-[44px]"
                 title={displayName}
               >
                 {avatarBlobUrl ? (
                   <img 
                     src={avatarBlobUrl} 
                     alt={displayName}
-                    className="h-9 w-9 rounded-full object-cover border-2 border-primary/30"
+                    className="h-11 w-11 min-h-[44px] min-w-[44px] rounded-full object-cover border-2 border-primary/30"
                   />
                 ) : initials ? (
-                  <div className="h-9 w-9 rounded-full bg-brand-gradient flex items-center justify-center text-white text-sm font-bold border-2 border-primary/30">
+                  <div className="h-11 w-11 min-h-[44px] min-w-[44px] rounded-full bg-brand-gradient flex items-center justify-center text-white text-sm font-bold border-2 border-primary/30">
                     {initials}
                   </div>
                 ) : (
-                  <div className="h-9 w-9 rounded-full bg-brand-gradient flex items-center justify-center text-white border-2 border-primary/30">
+                  <div className="h-11 w-11 min-h-[44px] min-w-[44px] rounded-full bg-brand-gradient flex items-center justify-center text-white border-2 border-primary/30">
                     <User size={18} strokeWidth={2} />
                   </div>
                 )}
               </Link>
               {/* Show admin dashboard only if user is admin */}
               {isAdmin && (
-                <Link href="/admin/login" className="hover:text-primary transition-colors">
+                <Link href="/admin/login" className="hover:text-primary transition-colors min-h-[44px] flex items-center">
                   Admin Dashboard
                 </Link>
               )}
@@ -75,7 +75,7 @@ export function Navbar() {
               {/* Not logged in - show login button only (admin login removed from public view) */}
               <Link 
                 href="/auth" 
-                className="bg-primary/10 hover:bg-primary/20 text-primary px-5 py-2.5 rounded-xl font-medium transition-colors border border-primary/30"
+                className="bg-primary/10 hover:bg-primary/20 text-primary px-5 py-2.5 min-h-[44px] flex items-center rounded-xl font-medium transition-colors border border-primary/30"
               >
                 Login / Sign Up
               </Link>
@@ -86,7 +86,7 @@ export function Navbar() {
         {/* Mobile Hamburger Button */}
         <button
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="md:hidden z-50 p-2 hover:bg-secondary/50 rounded-lg transition-colors"
+          className="md:hidden z-50 p-2.5 min-h-[44px] min-w-[44px] hover:bg-secondary/50 rounded-lg transition-colors flex items-center justify-center"
           aria-label="Toggle menu"
         >
           {mobileMenuOpen ? (
