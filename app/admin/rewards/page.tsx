@@ -594,20 +594,53 @@ export default function AdminRewardsPage() {
                 <AdminInput
                   label="Start Date"
                   type="date"
-                  {...register("startsOn", { required: "Start date is required" })}
+                  {...register("startsOn", { 
+                    required: "Start date is required",
+                    validate: {
+                      validYear: (value) => {
+                        if (!value) return true;
+                        const year = new Date(value).getFullYear();
+                        if (year < 2026) return "Start date must be in 2026 or later for new draws";
+                        if (year > 9999) return "Year must be 4 digits or less";
+                        return true;
+                      }
+                    }
+                  })}
                   error={errors.startsOn?.message}
                 />
                 <AdminInput
                   label="End Date"
                   type="date"
-                  {...register("endsOn", { required: "End date is required" })}
+                  {...register("endsOn", { 
+                    required: "End date is required",
+                    validate: {
+                      validYear: (value) => {
+                        if (!value) return true;
+                        const year = new Date(value).getFullYear();
+                        if (year < 2026) return "End date must be in 2026 or later for new draws";
+                        if (year > 9999) return "Year must be 4 digits or less";
+                        return true;
+                      }
+                    }
+                  })}
                   error={errors.endsOn?.message}
                 />
               </FormGrid>
               <AdminInput
                 label="Draw Date"
                 type="date"
-                {...register("drawDate", { required: "Draw date is required" })}
+                {...register("drawDate", { 
+                  required: "Draw date is required",
+                  validate: {
+                    validYear: (value) => {
+                      if (!value) return true;
+                      const year = new Date(value).getFullYear();
+                      if (year < 2026) return "Draw date must be in 2026 or later for new draws";
+                      if (year > 9999) return "Year must be 4 digits or less";
+                      return true;
+                    }
+                  }
+                })}
                 error={errors.drawDate?.message}
               />
               <p className="text-xs text-muted-foreground mt-1">

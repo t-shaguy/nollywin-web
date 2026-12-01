@@ -35,11 +35,33 @@ interface AdminInputProps extends InputHTMLAttributes<HTMLInputElement> {
 }
 
 export const AdminInput = forwardRef<HTMLInputElement, AdminInputProps>(
-  ({ label, error, helper, className, required, ...props }, ref) => {
+  ({ label, error, helper, className, required, type, ...props }, ref) => {
+    // For date inputs, add constraints to prevent invalid years
+    const dateProps = type === "date" ? {
+      min: "2020-01-01", // Minimum date
+      max: "9999-12-31", // Maximum date (4-digit year limit)
+      onInput: (e: React.FormEvent<HTMLInputElement>) => {
+        // Limit year to 4 digits
+        const input = e.currentTarget;
+        const value = input.value;
+        if (value && value.length > 10) {
+          input.value = value.slice(0, 10);
+        }
+      },
+      onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => {
+        // Prevent focus jump by stopping propagation of certain keys
+        // This ensures typing doesn't trigger parent effects
+        if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.stopPropagation();
+        }
+      },
+    } : {};
+
     return (
       <FieldWrapper label={label} error={error} helper={helper} required={required}>
         <input
           ref={ref}
+          type={type}
           className={cn(
             "w-full h-8 px-3 text-[13px] rounded",
             "bg-background border border-input",
@@ -50,6 +72,7 @@ export const AdminInput = forwardRef<HTMLInputElement, AdminInputProps>(
             error && "border-[var(--danger)] focus:ring-[var(--danger)]/50 focus:border-[var(--danger)]",
             className
           )}
+          {...dateProps}
           {...props}
         />
       </FieldWrapper>

@@ -1,0 +1,66 @@
+﻿[C:\Users\USER\nollywin\app\admin\notifications\page.tsx:318]
+  type="date"
+
+[C:\Users\USER\nollywin\app\admin\notifications\page.tsx:326]
+  type="date"
+
+[C:\Users\USER\nollywin\app\admin\reports\page.tsx:306]
+  type="datetime-local"
+
+[C:\Users\USER\nollywin\app\admin\reports\page.tsx:331]
+  type="datetime-local"
+
+[C:\Users\USER\nollywin\app\admin\rewards\page.tsx:561]
+  type="month"
+
+[C:\Users\USER\nollywin\app\admin\rewards\page.tsx:596]
+  type="date"
+
+[C:\Users\USER\nollywin\app\admin\rewards\page.tsx:613]
+  type="date"
+
+[C:\Users\USER\nollywin\app\admin\rewards\page.tsx:631]
+  type="date"
+
+[C:\Users\USER\nollywin\app\admin\winners\page.tsx:432]
+  type="date"
+
+[C:\Users\USER\nollywin\app\admin\winners\page.tsx:444]
+  type="date"
+
+[C:\Users\USER\nollywin\app\admin\winners\page.tsx:708]
+  type="date"
+
+[C:\Users\USER\nollywin\app\admin\winners\page.tsx:720]
+  type="date"
+
+[C:\Users\USER\nollywin\components\admin\reports\draws-report.tsx:340]
+  type="date"
+
+[C:\Users\USER\nollywin\components\admin\reports\draws-report.tsx:349]
+  type="date"
+
+[C:\Users\USER\nollywin\components\admin\reports\money-received-report.tsx:340]
+  type="date"
+
+[C:\Users\USER\nollywin\components\admin\reports\money-received-report.tsx:349]
+  type="date"
+
+[C:\Users\USER\nollywin\components\admin\date-range-field.tsx:95]
+  type="date"
+
+[C:\Users\USER\nollywin\components\admin\date-range-field.tsx:104]
+  type="date"
+
+[C:\Users\USER\nollywin\components\admin\filter-popover.tsx:330]
+  type="date"
+
+[C:\Users\USER\nollywin\components\admin\filter-popover.tsx:341]
+  type="date"
+
+[C:\Users\USER\nollywin\components\admin\winner-action-modals.tsx:668]
+  type="date"
+
+[C:\Users\USER\nollywin\components\admin\winner-action-modals.tsx:871]
+  type="date"
+

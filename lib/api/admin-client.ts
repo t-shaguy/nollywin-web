@@ -171,9 +171,13 @@ export async function adminApiClient<T = unknown>(
           if (typeof window !== "undefined") {
             const { useAdminAuthStore } = await import("@/store/admin-auth-store");
             useAdminAuthStore.getState().logout();
+            
+            // Redirect to login with returnTo so user lands back on same page
+            const currentPath = window.location.pathname + window.location.search;
+            const returnTo = encodeURIComponent(currentPath);
             // Note: Using location.href for auth redirect as recommended by Next.js docs for auth flows
             // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-            window.location.href = "/admin/login";
+            window.location.href = `/admin/login?returnTo=${returnTo}`;
           }
         } else {
           // We're NOT on an admin page - this means player code accidentally called an admin endpoint.

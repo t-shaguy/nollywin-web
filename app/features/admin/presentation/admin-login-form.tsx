@@ -1,8 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { z } from "zod";
@@ -30,7 +30,11 @@ export function AdminLoginForm() {
   const [magicLinkSent, setMagicLinkSent] = useState(false);
   const [magicLinkLoading, setMagicLinkLoading] = useState(false);
   const router = useRouter();
+  const searchParams = useSearchParams();
   const setSession = useAdminAuthStore((s) => s.setSession);
+  
+  // Get returnTo parameter
+  const returnTo = searchParams.get('returnTo');
 
   const { register, handleSubmit, formState: { errors, isSubmitting }, getValues } = useForm<AdminLoginInput>({
     resolver: zodResolver(adminLoginSchema),
@@ -59,12 +63,16 @@ export function AdminLoginForm() {
       // REAL API: accessToken (not admin_token), email (not admin object)
       setSession(res.accessToken, { email: res.email }, res, 'admin');
       
-      // Redirect based on role
-      const session = useAdminAuthStore.getState().session;
-      if (session?.role === 'AUTH') {
-        router.push("/admin/change-requests");
+      // Redirect to returnTo or default based on role
+      if (returnTo) {
+        router.push(decodeURIComponent(returnTo));
       } else {
-        router.push("/admin/overview");
+        const session = useAdminAuthStore.getState().session;
+        if (session?.role === 'AUTH') {
+          router.push("/admin/change-requests");
+        } else {
+          router.push("/admin/overview");
+        }
       }
       
     } catch (err: any) {
@@ -88,8 +96,12 @@ export function AdminLoginForm() {
           
           setSession(fallbackRes.accessToken, { email: fallbackRes.email }, fallbackRes, 'fallback');
           
-          // Checker always goes to verifications
-          router.push("/admin/change-requests");
+          // Redirect to returnTo or change-requests
+          if (returnTo) {
+            router.push(decodeURIComponent(returnTo));
+          } else {
+            router.push("/admin/change-requests");
+          }
           return;
           
         } catch (fallbackErr: any) {

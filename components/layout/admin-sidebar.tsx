@@ -4,6 +4,8 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut, BarChart3, Upload, CreditCard, Users, FileBarChart2, Trophy, ShieldCheck, Settings, Bell, FileText, X, RefreshCw, Award } from "lucide-react";
 import { useAdminAuthStore } from "@/store/admin-auth-store";
+import { useEffect, useState } from "react";
+import { getChangeRequests } from "@/lib/api/admin";
 
 const NAV_ITEMS: Array<{ icon: any; label: string; href: string; makerOnly?: boolean }> = [
   { icon: BarChart3, label: "Overview", href: "/admin/overview" },
@@ -26,6 +28,7 @@ export function AdminSidebar({ onClose }: { onClose?: () => void }) {
   const router = useRouter();
   const session = useAdminAuthStore((s) => s.session);
   const logout = useAdminAuthStore((s) => s.logout);
+  const [pendingCount, setPendingCount] = useState(0);
   
   const isChecker = session?.role === 'AUTH';
   
@@ -33,6 +36,34 @@ export function AdminSidebar({ onClose }: { onClose?: () => void }) {
   if (process.env.NODE_ENV === 'development') {
     console.debug('[AdminSidebar] Session role:', session?.role, 'isChecker:', isChecker);
   }
+  
+  // Fetch pending approvals count for checkers
+  useEffect(() => {
+    if (!isChecker) return;
+    
+    let isMounted = true;
+    
+    const fetchPendingCount = async () => {
+      try {
+        const data = await getChangeRequests("PENDING");
+        if (isMounted) {
+          setPendingCount(data.length);
+        }
+      } catch (err) {
+        // Silently fail - badge just won't show count
+      }
+    };
+    
+    fetchPendingCount();
+    
+    // Poll every 30s to keep badge updated
+    const interval = setInterval(fetchPendingCount, 30000);
+    
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
+  }, [isChecker]);
 
   const handleLogout = () => {
     logout();
@@ -71,6 +102,9 @@ export function AdminSidebar({ onClose }: { onClose?: () => void }) {
       <nav className="flex-1 min-h-0 overflow-y-auto space-y-1 sm:space-y-2">
         {visibleNavItems.map((item) => {
           const active = pathname === item.href || pathname?.startsWith(item.href + "/");
+          const isApprovals = item.href === '/admin/change-requests';
+          const showBadge = isApprovals && isChecker && pendingCount > 0;
+          
           return (
             <Link
               key={item.href}
@@ -83,7 +117,12 @@ export function AdminSidebar({ onClose }: { onClose?: () => void }) {
               }`}
             >
               <item.icon size={18} className="shrink-0" />
-              <span className="truncate">{item.label}</span>
+              <span className="truncate flex-1">{item.label}</span>
+              {showBadge && (
+                <span className="shrink-0 min-w-[20px] h-5 px-1.5 flex items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-semibold">
+                  {pendingCount}
+                </span>
+              )}
             </Link>
           );
         })}

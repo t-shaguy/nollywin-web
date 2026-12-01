@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { ReactNode } from "react";
@@ -16,10 +16,51 @@ export function Modal({
   children: ReactNode;
 }) {
   const [mounted, setMounted] = useState(false);
+  const previouslyFocusedElement = useRef<HTMLElement | null>(null);
+  const hasSetInitialFocus = useRef(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (!open) {
+      hasSetInitialFocus.current = false;
+      return;
+    }
+
+    // Store the element that was focused before opening modal
+    previouslyFocusedElement.current = document.activeElement as HTMLElement;
+
+    // Lock body scroll
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    // Focus trap - only set initial focus ONCE when modal opens
+    if (!hasSetInitialFocus.current) {
+      requestAnimationFrame(() => {
+        const modal = document.querySelector('[role="dialog"]');
+        if (!modal) return;
+
+        // Try to focus first input/textarea, fallback to close button
+        const firstInput = modal.querySelector('input:not([type="hidden"]), textarea, select') as HTMLElement;
+        const closeButton = modal.querySelector('[aria-label="Close"]') as HTMLElement;
+        
+        const targetElement = firstInput || closeButton;
+        targetElement?.focus();
+        hasSetInitialFocus.current = true;
+      });
+    }
+
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      
+      // Return focus to previously focused element when modal closes
+      if (!open && previouslyFocusedElement.current) {
+        previouslyFocusedElement.current.focus();
+      }
+    };
+  }, [open]);
 
   if (!open || !mounted) return null;
 

@@ -85,6 +85,9 @@
   --sidebar-accent-foreground: oklch(1 0 0);
   --sidebar-border: oklch(0.263 0.015 302);
   --sidebar-ring: var(--color-brand);
+  
+  /* Tell browser to use dark theme for native controls (date pickers, etc) */
+  color-scheme: dark;
 }
 
 .dark {
@@ -123,6 +126,9 @@
   --sidebar-accent-foreground: oklch(1 0 0);
   --sidebar-border: oklch(0.263 0.015 302);
   --sidebar-ring: var(--color-brand);
+  
+  /* Tell browser to use dark theme for native controls */
+  color-scheme: dark;
 }
 
 @layer base {
@@ -237,4 +243,60 @@
 .theme-admin {
   scrollbar-width: thin;
   scrollbar-color: oklch(0.35 0.01 260) transparent;
+}
+
+/* ============================================================================
+ * Date/Time Picker Icon Fix (Dark Theme)
+ * ============================================================================
+ * Problem: Native date/time picker calendar icons are black and invisible
+ * on dark backgrounds in Chrome/Edge/Safari.
+ * 
+ * Solution:
+ * 1. color-scheme: dark on :root, .dark, .theme-admin tells browsers to use
+ *    light icons in the picker popup UI
+ * 2. filter: invert(1) makes the icon itself light on dark background
+ * 3. Touch-friendly tap area: min 44x44px on touch widths
+ * ============================================================================
+ */
+
+/* Make calendar/clock icons visible in dark theme */
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+input[type="month"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  opacity: 0.85;
+  cursor: pointer;
+  
+  /* Ensure tap area is at least 44x44px on touch widths */
+  /* Native icon is ~16px, add padding to reach 44px */
+  padding: 14px;
+  margin: -14px;
+  
+  /* Smooth transitions */
+  transition: opacity 0.15s ease, filter 0.15s ease;
+}
+
+/* Hover/focus states for better interactivity */
+input[type="date"]:hover::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]:hover::-webkit-calendar-picker-indicator,
+input[type="month"]:hover::-webkit-calendar-picker-indicator,
+input[type="time"]:hover::-webkit-calendar-picker-indicator,
+input[type="date"]:focus::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]:focus::-webkit-calendar-picker-indicator,
+input[type="month"]:focus::-webkit-calendar-picker-indicator,
+input[type="time"]:focus::-webkit-calendar-picker-indicator {
+  opacity: 1;
+  filter: invert(1) brightness(1.2);
+}
+
+/* On larger screens, reduce padding to maintain compact look */
+@media (min-width: 768px) {
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+  input[type="month"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator {
+    padding: 8px;
+    margin: -8px;
+  }
 }

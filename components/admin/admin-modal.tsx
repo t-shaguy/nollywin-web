@@ -1,5 +1,5 @@
 "use client";
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
@@ -32,13 +32,21 @@ export function AdminModal({
   const [mounted, setMounted] = useState(false);
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
   const shouldReduceMotion = useReducedMotion();
+  const previouslyFocusedElement = useRef<HTMLElement | null>(null);
+  const hasSetInitialFocus = useRef(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      hasSetInitialFocus.current = false;
+      return;
+    }
+
+    // Store the element that was focused before opening modal
+    previouslyFocusedElement.current = document.activeElement as HTMLElement;
 
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -56,17 +64,53 @@ export function AdminModal({
 
     document.addEventListener("keydown", handleEscape);
 
-    // Focus trap - simplified
-    const focusableElements = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
-    const modal = document.querySelector('[role="dialog"]');
-    const firstFocusable = modal?.querySelector(focusableElements) as HTMLElement;
-    firstFocusable?.focus();
+    // Focus trap - only set initial focus ONCE when modal opens
+    if (!hasSetInitialFocus.current) {
+      // Small delay to ensure modal is fully rendered
+      requestAnimationFrame(() => {
+        const modal = document.querySelector('[role="dialog"]');
+        if (!modal) return;
+
+        // Try to focus first input/textarea, fallback to any focusable element
+        const firstInput = modal.querySelector('input:not([type="hidden"]), textarea, select') as HTMLElement;
+        const focusableElements = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+        const firstFocusable = modal.querySelector(focusableElements) as HTMLElement;
+        
+        const targetElement = firstInput || firstFocusable;
+        targetElement?.focus();
+        hasSetInitialFocus.current = true;
+      });
+    }
 
     return () => {
       document.removeEventListener("keydown", handleEscape);
       document.body.style.overflow = originalOverflow;
+      
+      // Return focus to previously focused element when modal closes
+      if (!open && previouslyFocusedElement.current) {
+        previouslyFocusedElement.current.focus();
+      }
     };
-  }, [open, onClose, preventClose]);
+  }, [open]); // Only depend on `open` - removed onClose and preventClose
+
+  // Handle onClose and preventClose changes without re-running focus trap
+  useEffect(() => {
+    // This effect only handles escape key behavior updates
+    if (!open) return;
+
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (preventClose) {
+          setShowDiscardConfirm(true);
+        } else {
+          onClose();
+        }
+      }
+    };
+
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+  }, [onClose, preventClose, open]);
 
   if (!mounted || !open) return null;
 

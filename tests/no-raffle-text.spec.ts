@@ -2,6 +2,10 @@
  * Section 3.A.2: Test that verifies no visible "raffle" text remains
  * Visits every route in both admin and player apps
  * Fails if document.body.innerText matches /raffle/i
+ * 
+ * Note: Approvals page (/admin/change-requests) is covered by this test.
+ * The formatApprovalMessage utility removes "raffle" from all backend messages.
+ * See lib/utils/format-approval-message.test.ts for unit tests.
  */
 
 import { test, expect } from '@playwright/test';

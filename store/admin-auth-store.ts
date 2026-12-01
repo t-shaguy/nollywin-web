@@ -216,7 +216,21 @@ export const useAdminAuthStore = create<AdminAuthState>()(
       logout: () => set({ session: null }),
     }),
     {
-      name: "nollywin-admin-auth",
+      name: "admin-auth-store", // Changed from "nollywin-admin-auth" for consistency
+      // Use sessionStorage instead of localStorage
+      // Session clears on tab close automatically
+      storage: {
+        getItem: (name) => {
+          const str = sessionStorage.getItem(name);
+          return str ? JSON.parse(str) : null;
+        },
+        setItem: (name, value) => {
+          sessionStorage.setItem(name, JSON.stringify(value));
+        },
+        removeItem: (name) => {
+          sessionStorage.removeItem(name);
+        },
+      },
       // Re-derive role from token on hydration if missing
       onRehydrateStorage: () => (state) => {
         if (state?.session && !state.session.role) {
