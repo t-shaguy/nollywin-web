@@ -2,9 +2,11 @@
  * Resource Type Icon Mapper
  * 
  * Maps backend resourceType values to:
- * - Display labels (user-facing, no "Raffle")
+ * - Display labels (singular and plural, user-facing)
  * - Lucide icons
  * - Color themes
+ * 
+ * Covers all 15 known types from the backend API.
  */
 
 import { 
@@ -18,116 +20,147 @@ import {
   CreditCard,
   Package,
   Sparkles,
+  HelpCircle,
+  Tags,
+  Layers,
+  Megaphone,
+  RefreshCw,
   type LucideIcon
 } from "lucide-react";
 
 export interface ResourceTypeInfo {
-  label: string;
+  singular: string; // For cards: "Draw", "Package"
+  plural: string;   // For filters: "Draws", "Packages"
   icon: LucideIcon;
   colorClass: string; // Tailwind bg color for icon square
   iconColorClass: string; // Icon color
 }
 
 /**
+ * Explicit mapping for all 15 known resource types
+ */
+const RESOURCE_TYPE_MAP: Record<string, ResourceTypeInfo> = {
+  RaffleDraw: {
+    singular: 'Draw',
+    plural: 'Draws',
+    icon: Ticket,
+    colorClass: 'bg-primary/15',
+    iconColorClass: 'text-primary',
+  },
+  RaffleWinner: {
+    singular: 'Draw winner',
+    plural: 'Draw winners',
+    icon: Trophy,
+    colorClass: 'bg-amber-500/15',
+    iconColorClass: 'text-amber-600',
+  },
+  SubscriptionPackage: {
+    singular: 'Package',
+    plural: 'Packages',
+    icon: Package,
+    colorClass: 'bg-blue-500/15',
+    iconColorClass: 'text-blue-600',
+  },
+  TriviaQuestion: {
+    singular: 'Question',
+    plural: 'Questions',
+    icon: HelpCircle,
+    colorClass: 'bg-indigo-500/15',
+    iconColorClass: 'text-indigo-600',
+  },
+  TriviaCategory: {
+    singular: 'Category',
+    plural: 'Categories',
+    icon: Tags,
+    colorClass: 'bg-purple-500/15',
+    iconColorClass: 'text-purple-600',
+  },
+  TriviaStage: {
+    singular: 'Stage',
+    plural: 'Stages',
+    icon: Layers,
+    colorClass: 'bg-violet-500/15',
+    iconColorClass: 'text-violet-600',
+  },
+  TriviaPrize: {
+    singular: 'Trivia prize',
+    plural: 'Trivia prizes',
+    icon: Gift,
+    colorClass: 'bg-pink-500/15',
+    iconColorClass: 'text-pink-600',
+  },
+  LeaderboardPrize: {
+    singular: 'Leaderboard prize',
+    plural: 'Leaderboard prizes',
+    icon: Gift,
+    colorClass: 'bg-rose-500/15',
+    iconColorClass: 'text-rose-600',
+  },
+  TokenExchangeRate: {
+    singular: 'Token exchange rate',
+    plural: 'Token exchange rates',
+    icon: CreditCard,
+    colorClass: 'bg-emerald-500/15',
+    iconColorClass: 'text-emerald-600',
+  },
+  GameSettings: {
+    singular: 'Game settings',
+    plural: 'Game settings',
+    icon: Settings,
+    colorClass: 'bg-slate-500/15',
+    iconColorClass: 'text-slate-600',
+  },
+  PaymentCallbackSetting: {
+    singular: 'Payment callback',
+    plural: 'Payment callbacks',
+    icon: Settings,
+    colorClass: 'bg-teal-500/15',
+    iconColorClass: 'text-teal-600',
+  },
+  NotificationSend: {
+    singular: 'Notification',
+    plural: 'Notifications',
+    icon: Bell,
+    colorClass: 'bg-sky-500/15',
+    iconColorClass: 'text-sky-600',
+  },
+  NotificationBroadcast: {
+    singular: 'Broadcast',
+    plural: 'Broadcasts',
+    icon: Megaphone,
+    colorClass: 'bg-orange-500/15',
+    iconColorClass: 'text-orange-600',
+  },
+  ClientSync: {
+    singular: 'Client sync',
+    plural: 'Client sync',
+    icon: RefreshCw,
+    colorClass: 'bg-cyan-500/15',
+    iconColorClass: 'text-cyan-600',
+  },
+  ReferralSetting: {
+    singular: 'Referral setting',
+    plural: 'Referral settings',
+    icon: Users,
+    colorClass: 'bg-green-500/15',
+    iconColorClass: 'text-green-600',
+  },
+};
+
+/**
  * Map resourceType to display info
- * Handles: RaffleDraw, RaffleWinner, and other potential types
  */
 export function getResourceTypeInfo(resourceType: string): ResourceTypeInfo {
-  const type = resourceType.toLowerCase();
-  
-  // Draw-related
-  if (type.includes('draw') || type.includes('raffle')) {
-    return {
-      label: type.includes('winner') ? 'Draw Winner' : 'Draw',
-      icon: type.includes('winner') ? Trophy : Ticket,
-      colorClass: type.includes('winner') ? 'bg-amber-500/15' : 'bg-primary/15',
-      iconColorClass: type.includes('winner') ? 'text-amber-600' : 'text-primary',
-    };
+  // Try exact match first
+  if (RESOURCE_TYPE_MAP[resourceType]) {
+    return RESOURCE_TYPE_MAP[resourceType];
   }
   
-  // Winner-related (not draw)
-  if (type.includes('winner')) {
-    return {
-      label: 'Winner',
-      icon: Trophy,
-      colorClass: 'bg-amber-500/15',
-      iconColorClass: 'text-amber-600',
-    };
-  }
-  
-  // Package-related
-  if (type.includes('package') || type.includes('subscription')) {
-    return {
-      label: cleanLabel(resourceType),
-      icon: Package,
-      colorClass: 'bg-blue-500/15',
-      iconColorClass: 'text-blue-600',
-    };
-  }
-  
-  // Notification-related
-  if (type.includes('notification')) {
-    return {
-      label: cleanLabel(resourceType),
-      icon: Bell,
-      colorClass: 'bg-purple-500/15',
-      iconColorClass: 'text-purple-600',
-    };
-  }
-  
-  // User-related
-  if (type.includes('user')) {
-    return {
-      label: cleanLabel(resourceType),
-      icon: Users,
-      colorClass: 'bg-green-500/15',
-      iconColorClass: 'text-green-600',
-    };
-  }
-  
-  // Payment-related
-  if (type.includes('payment') || type.includes('transaction')) {
-    return {
-      label: cleanLabel(resourceType),
-      icon: CreditCard,
-      colorClass: 'bg-emerald-500/15',
-      iconColorClass: 'text-emerald-600',
-    };
-  }
-  
-  // Prize-related
-  if (type.includes('prize') || type.includes('reward')) {
-    return {
-      label: cleanLabel(resourceType),
-      icon: Gift,
-      colorClass: 'bg-pink-500/15',
-      iconColorClass: 'text-pink-600',
-    };
-  }
-  
-  // Trivia/Game-related
-  if (type.includes('trivia') || type.includes('game') || type.includes('question')) {
-    return {
-      label: cleanLabel(resourceType),
-      icon: Sparkles,
-      colorClass: 'bg-indigo-500/15',
-      iconColorClass: 'text-indigo-600',
-    };
-  }
-  
-  // Settings-related
-  if (type.includes('setting') || type.includes('config')) {
-    return {
-      label: cleanLabel(resourceType),
-      icon: Settings,
-      colorClass: 'bg-gray-500/15',
-      iconColorClass: 'text-gray-600',
-    };
-  }
-  
-  // Default fallback
+  // Fallback: generate from cleanLabel
+  const cleaned = cleanLabel(resourceType);
   return {
-    label: cleanLabel(resourceType),
+    singular: cleaned,
+    plural: cleaned, // Naive fallback
     icon: FileText,
     colorClass: 'bg-muted',
     iconColorClass: 'text-muted-foreground',
@@ -135,23 +168,35 @@ export function getResourceTypeInfo(resourceType: string): ResourceTypeInfo {
 }
 
 /**
- * Clean label: remove "Raffle", title-case from camelCase
+ * Clean label: remove "Raffle", title-case from camelCase, remove UUIDs
  * Examples:
  *   "RaffleDraw" → "Draw"
  *   "RaffleWinner" → "Draw Winner"
  *   "SubscriptionPackage" → "Subscription Package"
+ *   "Created RaffleDraw id=abc..." → "Created Draw"
  */
 export function cleanLabel(text: string): string {
   if (!text) return text;
   
+  let cleaned = text;
+  
+  // Remove id=<uuid> tokens
+  cleaned = cleaned.replace(/\s*\bid=[a-f0-9-]+\b/gi, '');
+  
+  // Remove standalone UUIDs (long hex strings with dashes)
+  cleaned = cleaned.replace(/\b[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\b/gi, '');
+  
   // Remove "Raffle" prefix (case-insensitive)
-  let cleaned = text.replace(/^raffle/i, '');
+  cleaned = cleaned.replace(/\bRaffle/gi, '');
   
   // Insert space before capitals (camelCase → Title Case)
   cleaned = cleaned.replace(/([A-Z])/g, ' $1').trim();
   
   // Capitalize first letter
   cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  
+  // Clean up multiple spaces
+  cleaned = cleaned.replace(/\s{2,}/g, ' ').trim();
   
   return cleaned;
 }

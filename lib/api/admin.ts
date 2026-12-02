@@ -1038,17 +1038,22 @@ export async function getAuditLogSummary(): Promise<AuditLogSummary> {
 
 /**
  * Get change requests, optionally filtered by status and resourceType.
- * GET /api/v1/admin/change-requests?status=PENDING&resourceType=RaffleDraw
+ * GET /api/v1/admin/change-requests?status=PENDING&resourceType=RaffleDraw&page=1&size=50
  * 
  * V39: Added resourceType filter for Draws and Winners
+ * V40: Added pagination support (page, size)
  */
 export async function getChangeRequests(
   status?: "PENDING" | "APPROVED" | "REJECTED",
-  resourceType?: string
+  resourceType?: string,
+  page?: number,
+  size?: number
 ): Promise<ChangeRequest[]> {
   const params = new URLSearchParams();
   if (status) params.append("status", status);
   if (resourceType) params.append("resourceType", resourceType);
+  if (page !== undefined) params.append("page", page.toString());
+  if (size !== undefined) params.append("size", size.toString());
   
   const query = params.toString();
   return adminApiClient<ChangeRequest[]>(`/api/v1/admin/change-requests${query ? `?${query}` : ''}`);
