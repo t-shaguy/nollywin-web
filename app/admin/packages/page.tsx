@@ -454,7 +454,6 @@ export default function PackagesPage() {
               {...register("attemptsPeriod", { required: "Token period is required" })}
               className="w-full px-3 h-9 text-[13px] rounded border border-border bg-background"
             >
-              <option value="">Select period...</option>
               <option value="DAY">Day</option>
               <option value="WEEK">Week</option>
               <option value="MONTH">Month</option>

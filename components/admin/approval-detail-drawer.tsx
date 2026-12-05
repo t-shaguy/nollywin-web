@@ -10,6 +10,7 @@
  */
 
 "use client";
+import React from "react";
 import { X, ChevronLeft, FileText, Download, CheckCircle, XCircle, FileIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -44,7 +45,7 @@ function getFileLabel(request: ChangeRequest): string {
   
   // BULK_UPLOAD for TriviaQuestion
   if (request.action === "BULK_UPLOAD" && request.resourceType === "TriviaQuestion") {
-    return body?.fileName || "Question upload file";
+    return (body?.fileName as string) || "Question upload file";
   }
   
   // REDEEM with bank account (cash prize)
@@ -128,8 +129,8 @@ export function ApprovalDetailDrawer({
 
   // Helper: copy account number
   function handleCopyAccountNumber() {
-    const body = typeof request?.requestBody === 'string' ? parseRequestBody(request.requestBody) : (request?.requestBody || {});
-    const accountNumber = body?.accountNumber;
+    const body = parseRequestBody(request?.requestBody || null);
+    const accountNumber = body?.accountNumber as string;
     if (!accountNumber) return;
     navigator.clipboard.writeText(accountNumber);
   }
@@ -302,7 +303,7 @@ export function ApprovalDetailDrawer({
   });
 
   // Format field value for display
-  const formatValue = (key: string, value: any): React.ReactNode => {
+  const formatValue = (key: string, value: unknown): React.ReactNode => {
     if (key.toLowerCase().includes("accountnumber")) {
       // Show masked by default with Show/Copy buttons
       const fullNumber = String(value);
@@ -334,7 +335,7 @@ export function ApprovalDetailDrawer({
       return getEnumLabel(value);
     }
     if (typeof value === "boolean") return value ? "Yes" : "No";
-    if (typeof value === "object") return JSON.stringify(value, null, 2);
+    if (typeof value === "object" && value !== null) return JSON.stringify(value, null, 2);
     return String(value);
   };
 
@@ -477,11 +478,11 @@ export function ApprovalDetailDrawer({
                 </div>
                 <div className="p-4 space-y-3">
                   {/* File Name */}
-                  {requestData.fileName && (
+                  {(requestData.fileName as string) && (
                     <div>
                       <div className="text-xs text-muted-foreground mb-1">File</div>
                       <div className="text-sm font-mono bg-muted/50 px-3 py-2 rounded">
-                        {requestData.fileName}
+                        {String(requestData.fileName)}
                       </div>
                     </div>
                   )}
@@ -521,6 +522,7 @@ export function ApprovalDetailDrawer({
                       <div className="text-sm break-words whitespace-pre-wrap">
                         {formatValue(key, value)}
                       </div>
+
                     </div>
                   ))}
                 </div>
