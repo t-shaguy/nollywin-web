@@ -367,6 +367,11 @@ export default function AdminRewardsPage() {
 
   // Action matrix based on V37 FINAL spec (ACTIVE/CLOSED only)
   const getActions = (draw: AdminDrawDetails) => {
+    // Checkers cannot perform actions
+    if (isChecker) {
+      return [];
+    }
+    
     const actions: Array<{ label: string; onClick: () => void; variant: "gradient" | "danger"; disabled?: boolean }> = [];
     const today = new Date().toISOString().split("T")[0]; // UTC date
     const isLegacy = draw.endsOn === null;
@@ -895,6 +900,7 @@ export default function AdminRewardsPage() {
           </Button>
           <h1 className="text-xl font-semibold">{selectedDraw.prizeName}</h1>
           <StatusBadge status={selectedDraw.status} />
+          {isChecker && <ViewOnlyChip />}
         </div>
 
         {/* Success Message with Result Summary */}

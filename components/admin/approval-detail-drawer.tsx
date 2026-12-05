@@ -10,7 +10,7 @@
  */
 
 "use client";
-import { X, ChevronLeft, FileText, Download, CheckCircle, XCircle, FileIcon, Eye, EyeOff, Copy } from "lucide-react";
+import { X, ChevronLeft, FileText, Download, CheckCircle, XCircle, FileIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
@@ -19,6 +19,69 @@ import { formatDateTime } from "@/lib/utils/date-format";
 import { cleanLabel, getFieldLabel, getEnumLabel } from "@/lib/utils/label-cleaner";
 import { getChangeRequestFile } from "@/lib/api/admin";
 import type { ChangeRequest } from "@/lib/api/admin";
+
+// ============================================================================
+// Helper Functions (must be declared before use)
+// ============================================================================
+
+/**
+ * Parse request body JSON string safely
+ */
+function parseRequestBody(body: string | null): Record<string, unknown> {
+  if (!body) return {};
+  try {
+    return JSON.parse(body);
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Determine file label from request context
+ */
+function getFileLabel(request: ChangeRequest): string {
+  const body = parseRequestBody(request.requestBody);
+  
+  // BULK_UPLOAD for TriviaQuestion
+  if (request.action === "BULK_UPLOAD" && request.resourceType === "TriviaQuestion") {
+    return body?.fileName || "Question upload file";
+  }
+  
+  // REDEEM with bank account (cash prize)
+  if (request.action === "REDEEM" && body?.accountNumber) {
+    return "Account-name enquiry screenshot";
+  }
+  
+  // REDEEM without bank account (item prize)
+  if (request.action === "REDEEM" && !body?.accountNumber) {
+    return "Supporting document";
+  }
+  
+  // FULFIL with payout reference (CASH)
+  if (request.action === "FULFIL" && body?.payoutReference) {
+    return "Transfer receipt";
+  }
+  
+  // FULFIL without payout reference (ITEM)
+  if (request.action === "FULFIL" && !body?.payoutReference) {
+    return "Collection photo";
+  }
+  
+  return "Attached file";
+}
+
+/**
+ * Mask account number (show only last 4 digits)
+ */
+function maskAccountNumber(accountNumber: string): string {
+  if (!accountNumber || accountNumber.length < 4) return accountNumber;
+  const lastFour = accountNumber.slice(-4);
+  return `••••${lastFour}`;
+}
+
+// ============================================================================
+// Component
+// ============================================================================
 
 interface ApprovalDetailDrawerProps {
   /** Whether the drawer is open */
@@ -62,35 +125,6 @@ export function ApprovalDetailDrawer({
   const [fileContentType, setFileContentType] = useState("");
   const [loadingFile, setLoadingFile] = useState(false);
   const [fileError, setFileError] = useState<{ status: number; message: string } | null>(null);
-
-  // Helper: determine file label from request context
-  function getFileLabel(request: ChangeRequest): string {
-    const body = typeof request.requestBody === 'string' ? parseRequestBody(request.requestBody) : (request.requestBody || {});
-    
-    // REDEEM with bank account
-    if (request.action === "REDEEM" && body?.accountNumber) {
-      return "Account-name check screenshot";
-    }
-    
-    // FULFIL with payout reference (CASH)
-    if (request.action === "FULFIL" && body?.payoutReference) {
-      return "Transfer receipt";
-    }
-    
-    // FULFIL without payout reference (ITEM)
-    if (request.action === "FULFIL" && !body?.payoutReference) {
-      return "Collection photo";
-    }
-    
-    return "Attached file";
-  }
-
-  // Helper: mask account number
-  function maskAccountNumber(accountNumber: string): string {
-    if (!accountNumber || accountNumber.length < 4) return accountNumber;
-    const lastFour = accountNumber.slice(-4);
-    return `••••${lastFour}`;
-  }
 
   // Helper: copy account number
   function handleCopyAccountNumber() {
@@ -251,20 +285,16 @@ export function ApprovalDetailDrawer({
     );
   }
 
-  // Parse request body to extract fields
-  const parseRequestBody = (body: string | null): Record<string, any> => {
-    if (!body) return {};
-    try {
-      return JSON.parse(body);
-    } catch {
-      return {};
-    }
-  };
+  if (!open || !request) return null;
 
   const requestData = parseRequestBody(request.requestBody);
+  
+  // For BULK_UPLOAD TriviaQuestion, exclude fileName from fields (shown separately)
+  const isBulkUpload = request.action === "BULK_UPLOAD" && request.resourceType === "TriviaQuestion";
 
-  // Filter out empty fields
-  const nonEmptyFields = Object.entries(requestData).filter(([_, value]) => {
+  // Filter out empty fields and fileName for bulk upload
+  const nonEmptyFields = Object.entries(requestData).filter(([key, value]) => {
+    if (isBulkUpload && key === "fileName") return false; // Show separately
     if (value === null || value === undefined || value === "") return false;
     if (Array.isArray(value) && value.length === 0) return false;
     if (typeof value === "object" && Object.keys(value).length === 0) return false;
@@ -439,6 +469,45 @@ export function ApprovalDetailDrawer({
               </div>
             )}
 
+            {/* BULK_UPLOAD Card for TriviaQuestion */}
+            {isBulkUpload && (
+              <div className="border border-border rounded-lg overflow-hidden">
+                <div className="bg-indigo-500/10 border-b border-border px-4 py-2">
+                  <div className="text-xs font-semibold text-indigo-700">Question upload</div>
+                </div>
+                <div className="p-4 space-y-3">
+                  {/* File Name */}
+                  {requestData.fileName && (
+                    <div>
+                      <div className="text-xs text-muted-foreground mb-1">File</div>
+                      <div className="text-sm font-mono bg-muted/50 px-3 py-2 rounded">
+                        {requestData.fileName}
+                      </div>
+                    </div>
+                  )}
+                  
+                  {/* View File Button */}
+                  {request.hasFile && (
+                    <button
+                      onClick={handleViewFile}
+                      disabled={loadingFile}
+                      className="w-full border border-border rounded-lg px-4 py-2.5 flex items-center justify-center gap-2 hover:bg-secondary/50 transition-colors disabled:opacity-50 text-sm font-medium"
+                    >
+                      <FileText size={16} />
+                      {loadingFile ? "Loading..." : "View file"}
+                    </button>
+                  )}
+                  
+                  {/* Result Summary (After Approval) */}
+                  {request.status === "APPROVED" && request.resultSummary && (
+                    <div className="bg-green-500/10 border border-green-500/30 rounded-lg px-3 py-2">
+                      <div className="text-xs text-green-700">{cleanLabel(request.resultSummary)}</div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* Request Fields - Only Non-Empty */}
             {nonEmptyFields.length > 0 && (
               <div>
@@ -458,21 +527,22 @@ export function ApprovalDetailDrawer({
               </div>
             )}
 
-            {/* File Attachment */}
-            {request.hasFile && (
+            {/* File Attachment - Skip for BULK_UPLOAD (shown in special card) */}
+            {request.hasFile && !isBulkUpload && (
               <div>
                 <div className="text-xs text-muted-foreground mb-2">{getFileLabel(request)}</div>
                 <button
                   onClick={handleViewFile}
                   disabled={loadingFile}
                   className="w-full border border-border rounded-lg p-3 flex items-center gap-3 hover:bg-secondary/50 transition-colors disabled:opacity-50"
+                  title={getFileLabel(request)}
                 >
                   <div className="p-2 bg-muted rounded">
                     <FileText size={20} className="text-muted-foreground" />
                   </div>
                   <div className="flex-1 min-w-0 text-left">
                     <div className="text-sm font-medium truncate">
-                      {loadingFile ? "Loading..." : "Attachment"}
+                      {loadingFile ? "Loading..." : getFileLabel(request)}
                     </div>
                     <div className="text-xs text-muted-foreground">Click to view or download</div>
                   </div>

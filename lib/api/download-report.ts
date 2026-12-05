@@ -191,7 +191,7 @@ function getFileNameFromResponse(response: Response, format: DownloadFormat, pat
     // Try filename= (quoted or unquoted)
     const filenameMatch = disposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
     if (filenameMatch && filenameMatch[1]) {
-      let fileName = filenameMatch[1].replace(/['"]/g, '');
+      const fileName = filenameMatch[1].replace(/['"]/g, '');
       return fileName;
     }
   }

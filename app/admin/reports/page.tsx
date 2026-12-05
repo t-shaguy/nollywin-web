@@ -257,6 +257,36 @@ export default function ReportsPage() {
       {/* Subscriptions Tab */}
       {activeTab === "subscriptions" && (
         <>
+          {/* Tab Header with Download */}
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-lg font-semibold">Subscriptions Report</h2>
+            {!loading && summary && (
+              <DownloadMenu
+                endpoint="/admin/reports/subscriptions"
+                filters={{
+                  from: subscriptionFilters.from,
+                  to: subscriptionFilters.to,
+                  search: subscriptionFilters.search,
+                  packageId: subscriptionFilters.packageId,
+                  status: subscriptionFilters.status,
+                }}
+                screenLabel="subscriptions"
+                sections={[
+                  {
+                    label: "Subscriptions list",
+                    endpoint: "/admin/reports/subscriptions",
+                    screenLabel: "subscriptions",
+                  },
+                  {
+                    label: "Summary",
+                    endpoint: "/admin/reports/subscriptions/summary",
+                    screenLabel: "subscriptions-summary",
+                  },
+                ]}
+              />
+            )}
+          </div>
+
           {/* Filters */}
           <div className="bg-card border border-border rounded-xl p-4 space-y-4">
             <div className="flex items-center justify-between mb-3">
@@ -481,29 +511,6 @@ export default function ReportsPage() {
           {/* Summary Tiles */}
           {!loading && summary && (
             <>
-              {/* Download Buttons */}
-              <div className="flex gap-2 justify-end">
-                <DownloadMenu
-                  endpoint="/admin/reports/subscriptions/summary"
-                  filters={{
-                    from: subscriptionFilters.from,
-                    to: subscriptionFilters.to,
-                  }}
-                  screenLabel="subscriptions-summary"
-                />
-                <DownloadMenu
-                  endpoint="/admin/reports/subscriptions"
-                  filters={{
-                    from: subscriptionFilters.from,
-                    to: subscriptionFilters.to,
-                    search: subscriptionFilters.search,
-                    packageId: subscriptionFilters.packageId,
-                    status: subscriptionFilters.status,
-                  }}
-                  screenLabel="subscriptions"
-                />
-              </div>
-              
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               {/* Total Subscriptions */}
               <div className="bg-card border border-border rounded-xl p-4">

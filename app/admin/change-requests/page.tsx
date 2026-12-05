@@ -21,6 +21,7 @@ import {
   rejectChangeRequest,
   type ChangeRequest,
 } from "@/lib/api/admin";
+import { ViewOnlyChip } from "@/components/admin/view-only-chip";
 
 type StatusFilter = "PENDING" | "APPROVED" | "REJECTED" | "ALL";
 
@@ -464,7 +465,10 @@ export default function ChangeRequestsPage() {
     <div className="space-y-4 sm:space-y-5">
       {/* Header with Refresh and Download */}
       <div className="flex items-start justify-between gap-4">
-        <AdminPageHeader title="Approvals" description="Review and approve change requests" />
+        <div className="flex items-center gap-3">
+          <AdminPageHeader title="Approvals" description="Review and approve change requests" />
+          {!canApproveReject && <ViewOnlyChip />}
+        </div>
         <div className="flex items-center gap-2">
           {/* Refresh Button */}
           <button

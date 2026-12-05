@@ -324,6 +324,21 @@ export function DrawsReport() {
 
     return (
       <div className="space-y-4">
+        {/* Level 1 Header with Download */}
+        <div className="flex items-center justify-between gap-4">
+          <h2 className="text-lg font-semibold">Draws List</h2>
+          <DownloadMenu
+            endpoint="/admin/reports/raffles/draws"
+            filters={{
+              from: listFilters.from,
+              to: listFilters.to,
+              status: listFilters.status,
+              search: listFilters.search,
+            }}
+            screenLabel="draws"
+          />
+        </div>
+
         {/* Filters */}
         <div className="bg-card border border-border rounded-xl p-4 space-y-4">
           <div className="flex items-center justify-between">
@@ -411,16 +426,6 @@ export function DrawsReport() {
           <div className="flex gap-2">
             <Button onClick={applyListFilters} size="sm">Apply Filters</Button>
             <Button onClick={clearListFilters} variant="outline" size="sm">Clear filters</Button>
-            <DownloadMenu
-              endpoint="/admin/reports/raffles/draws"
-              filters={{
-                from: listFilters.from,
-                to: listFilters.to,
-                status: listFilters.status,
-                search: listFilters.search,
-              }}
-              screenLabel="draws"
-            />
           </div>
         </div>
 
@@ -592,15 +597,24 @@ export function DrawsReport() {
 
     return (
       <div className="space-y-4">
-        {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-sm">
-          <button onClick={backToList} className="text-primary hover:underline">
-            Draws
-          </button>
-          <ChevronRight size={14} className="text-muted-foreground" />
-          <span className="text-muted-foreground">
-            {selectedDraw?.prizeName || planSplitData?.draw.prizeName} ({selectedDraw?.raffleCode || planSplitData?.draw.raffleCode})
-          </span>
+        {/* Breadcrumb and Download */}
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2 text-sm">
+            <button onClick={backToList} className="text-primary hover:underline">
+              Draws
+            </button>
+            <ChevronRight size={14} className="text-muted-foreground" />
+            <span className="text-muted-foreground">
+              {selectedDraw?.prizeName || planSplitData?.draw.prizeName} ({selectedDraw?.raffleCode || planSplitData?.draw.raffleCode})
+            </span>
+          </div>
+          {!planSplitLoading && planSplitData && (
+            <DownloadMenu
+              endpoint={`/admin/reports/raffles/draws/${selectedDrawId}/plans`}
+              filters={{}}
+              screenLabel="draw-plan-split"
+            />
+          )}
         </div>
 
         {/* Loading */}
@@ -650,15 +664,6 @@ export function DrawsReport() {
               <p className="text-xs text-muted-foreground">
                 Figures as of {formatDateTime(planSplitData.asOf)}
               </p>
-            </div>
-
-            {/* Download Button */}
-            <div className="flex justify-end">
-              <DownloadMenu
-                endpoint={`/admin/reports/raffles/draws/${selectedDrawId}/plans`}
-                filters={{}}
-                screenLabel="draw-plan-split"
-              />
             </div>
 
             {/* Summary Tiles */}
@@ -821,19 +826,31 @@ export function DrawsReport() {
 
     return (
       <div className="space-y-4">
-        {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-sm flex-wrap">
-          <button onClick={backToList} className="text-primary hover:underline">
-            Draws
-          </button>
-          <ChevronRight size={14} className="text-muted-foreground" />
-          <button onClick={backToPlanSplit} className="text-primary hover:underline">
-            {selectedDraw?.prizeName || leaderboardData?.draw.prizeName}
-          </button>
-          <ChevronRight size={14} className="text-muted-foreground" />
-          <span className="text-muted-foreground">
-            {selectedPackage?.packageName || leaderboardData?.packageName || "All plans"}
-          </span>
+        {/* Breadcrumb and Download */}
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2 text-sm flex-wrap">
+            <button onClick={backToList} className="text-primary hover:underline">
+              Draws
+            </button>
+            <ChevronRight size={14} className="text-muted-foreground" />
+            <button onClick={backToPlanSplit} className="text-primary hover:underline">
+              {selectedDraw?.prizeName || leaderboardData?.draw.prizeName}
+            </button>
+            <ChevronRight size={14} className="text-muted-foreground" />
+            <span className="text-muted-foreground">
+              {selectedPackage?.packageName || leaderboardData?.packageName || "All plans"}
+            </span>
+          </div>
+          {!leaderboardLoading && leaderboardData && (
+            <DownloadMenu
+              endpoint={`/admin/reports/raffles/draws/${selectedDrawId}/leaderboard`}
+              filters={{
+                packageId: leaderboardFilters.packageId,
+                search: leaderboardFilters.search,
+              }}
+              screenLabel="draw-leaderboard"
+            />
+          )}
         </div>
 
         {/* Filters */}
@@ -872,14 +889,6 @@ export function DrawsReport() {
           <div className="flex gap-2">
             <Button onClick={applyLeaderboardFilters} size="sm">Apply Filters</Button>
             <Button onClick={clearLeaderboardFilters} variant="outline" size="sm">Clear filters</Button>
-            <DownloadMenu
-              endpoint={`/admin/reports/raffles/draws/${selectedDrawId}/leaderboard`}
-              filters={{
-                packageId: leaderboardFilters.packageId,
-                search: leaderboardFilters.search,
-              }}
-              screenLabel="draw-leaderboard"
-            />
           </div>
         </div>
 

@@ -35,6 +35,8 @@ import {
 import { StatusBadge, AwaitingApprovalBadge, TypeBadge } from "@/components/ui/status-badge";
 import { formatDate, formatDateTime } from "@/lib/utils/date-format";
 import { getWinnerStatusLabel, getStatusFilterLabel, type WinnerStatus, type PrizeType } from "@/lib/utils/winner-status";
+import { useIsChecker } from "@/hooks/use-is-checker";
+import { ViewOnlyChip } from "@/components/admin/view-only-chip";
 
 type TabType = "winners" | "redemptions";
 
@@ -45,6 +47,7 @@ interface DrawOption {
 }
 
 export default function WinnersPage() {
+  const isChecker = useIsChecker();
   const [activeTab, setActiveTab] = useState<TabType>("winners");
   const [showPrintView, setShowPrintView] = useState(false);
 
@@ -314,10 +317,13 @@ export default function WinnersPage() {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-start justify-between gap-4">
-        <AdminPageHeader
-          title="Winners"
-          description="Manage draw winners and prize redemptions"
-        />
+        <div className="flex items-center gap-3">
+          <AdminPageHeader
+            title="Winners"
+            description="Manage draw winners and prize redemptions"
+          />
+          {isChecker && <ViewOnlyChip />}
+        </div>
         {((activeTab === "winners" && winners.length > 0) ||
           (activeTab === "redemptions" && redemptions.length > 0)) && (
           <DownloadMenu
@@ -876,6 +882,7 @@ export default function WinnersPage() {
         onClose={handleCloseDetailDrawer}
         winnerId={selectedWinnerId}
         onActionClick={handleActionClick}
+        isChecker={isChecker}
       />
 
       {/* Action Modals */}

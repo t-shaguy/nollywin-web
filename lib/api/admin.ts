@@ -356,10 +356,13 @@ export async function adminLoginFallback(data: AdminLoginRequest): Promise<Admin
       accessToken: loginResponse.accessToken,
       email: loginResponse.email || data.email,
     };
-  } catch (verifyError: any) {
+  } catch (verifyError: unknown) {
     // 401/403 means not an admin account
-    if (verifyError?.status === 401 || verifyError?.status === 403) {
-      throw new Error("This account doesn't have admin access.");
+    if (verifyError && typeof verifyError === 'object' && 'status' in verifyError) {
+      const status = (verifyError as { status: number }).status;
+      if (status === 401 || status === 403) {
+        throw new Error("This account doesn't have admin access.");
+      }
     }
     // Other errors, re-throw
     throw verifyError;
@@ -603,73 +606,61 @@ export async function createTriviaQuestion(data: CreateQuestionRequest): Promise
  */
 /**
  * Download CSV template for bulk question upload
- * GET /api/v1/admin/trivia/questions/csv-template
+/**
+ * Download Excel template for bulk question upload
+ * GET /api/v1/admin/trivia/questions/template
  * 
- * Returns raw CSV text, not JSON
+ * Returns .xlsx file blob
  */
-export async function downloadTriviaQuestionsCsvTemplate(): Promise<void> {
-  try {
-    // Browser: use same-origin proxy; Server: use direct URL
-    const API_BASE_URL = typeof window !== "undefined"
-      ? "/core-api"
-      : (process.env.NEXT_PUBLIC_API_URL ?? "http://3.211.19.155/nollywin/core");
-    
-    // Get admin token the CORRECT way (not from localStorage which doesn't exist)
-    const { useAdminAuthStore } = await import("@/store/admin-auth-store");
-    const adminToken = useAdminAuthStore.getState().session?.token ?? null;
-    
-    // Get client token
-    const clientTokenRes = await fetch("/api/client-token");
-    if (!clientTokenRes.ok) {
-      throw new Error("Failed to get client token");
-    }
-    const { accessToken: clientToken } = await clientTokenRes.json();
-    
-    const headers: HeadersInit = {
-      "X-Client-Token": clientToken,
-    };
-    
-    if (adminToken) {
-      headers["Authorization"] = `Bearer ${adminToken}`;
-    }
-    
-    const response = await fetch(`${API_BASE_URL}/api/v1/admin/trivia/questions/csv-template`, {
-      headers,
-    });
-    
-    if (!response.ok) {
-      const errorText = await response.text().catch(() => "Unknown error");
-      console.error("[downloadTriviaQuestionsCsvTemplate] Failed:", response.status, errorText);
-      throw new Error(`Failed to download CSV template (${response.status}): ${response.statusText}`);
-    }
-    
-    const csvText = await response.text();
-    const blob = new Blob([csvText], { type: "text/csv" });
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "trivia-questions-template.csv";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    window.URL.revokeObjectURL(url);
-  } catch (error) {
-    console.error("[downloadTriviaQuestionsCsvTemplate] Error:", error);
-    throw error; // Re-throw so UI can display user-friendly message
-  }
+export async function downloadTriviaQuestionsTemplate(): Promise<void> {
+  const { downloadReport } = await import("@/lib/api/download-report");
+  await downloadReport({
+    path: "/admin/trivia/questions/template",
+    params: {},
+    format: "xlsx",
+  });
 }
 
 /**
- * Bulk upload trivia questions via CSV (MAKER-CHECKER)
+ * Bulk upload trivia questions response types
+ */
+export interface BulkUploadPreview {
+  sheet: string;
+  rowsRead: number;
+  toCreate: number;
+  byStage: Record<string, number>;
+  category: string;
+  duplicatesInFile: number;
+  alreadyInSystem: number;
+  skipped: string[];
+}
+
+export interface BulkUploadSuccessResponse {
+  status: "PENDING_APPROVAL";
+  changeRequestId: string;
+  message: string;
+  preview: BulkUploadPreview;
+}
+
+export interface BulkUploadErrorResponse {
+  message: string;
+  errors: string[];
+  preview?: BulkUploadPreview;
+}
+
+/**
+ * Bulk upload trivia questions via Excel or CSV (MAKER-CHECKER)
  * POST /api/v1/admin/trivia/questions/bulk-upload
  * Content-Type: multipart/form-data
+ * 
+ * @returns 202 with preview on success
+ * @throws BulkUploadErrorResponse on 400
  */
-export async function bulkUploadTriviaQuestions(file: File): Promise<MakerCheckerWriteResponse> {
+export async function bulkUploadTriviaQuestions(file: File): Promise<BulkUploadSuccessResponse> {
   const formData = new FormData();
   formData.append("file", file);
   
-  // Use adminApiClientMultipart which already handles auth correctly
-  return adminApiClientMultipart<MakerCheckerWriteResponse>(
+  return adminApiClientMultipart<BulkUploadSuccessResponse>(
     "/api/v1/admin/trivia/questions/bulk-upload",
     formData
   );

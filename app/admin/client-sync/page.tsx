@@ -24,8 +24,11 @@ import {
   DataTableCell,
   DataTableCellStack,
 } from "@/components/ui/data-table";
+import { useIsChecker } from "@/hooks/use-is-checker";
+import { ViewOnlyChip } from "@/components/admin/view-only-chip";
 
 export default function ClientSyncPage() {
+  const isChecker = useIsChecker();
   const [clients, setClients] = useState<SyncedClient[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -183,7 +186,8 @@ export default function ClientSyncPage() {
         title="Client Sync" 
         description={`${clients.length} synced client${clients.length !== 1 ? "s" : ""}`}
         action={
-          <div className="flex gap-2">
+          <div className="flex gap-2 items-center">
+            {isChecker && <ViewOnlyChip />}
             {clients.length > 0 && (
               <DownloadMenu
                 endpoint="/admin/clients/sync"
@@ -191,14 +195,16 @@ export default function ClientSyncPage() {
                 screenLabel="client-sync"
               />
             )}
-            <AdminActionButton 
-              icon={RefreshCw} 
-              onClick={handleRefresh} 
-              disabled={refreshing}
-              size="md"
-            >
-              {refreshing ? "Refreshing..." : "Refresh from Auth"}
-            </AdminActionButton>
+            {!isChecker && (
+              <AdminActionButton 
+                icon={RefreshCw} 
+                onClick={handleRefresh} 
+                disabled={refreshing}
+                size="md"
+              >
+                {refreshing ? "Refreshing..." : "Refresh from Auth"}
+              </AdminActionButton>
+            )}
           </div>
         }
       />
@@ -269,7 +275,7 @@ export default function ClientSyncPage() {
                 </div>
                 <AdminActionButton
                   onClick={() => handleToggleStatus(searchResult.email, isClientEnabled(searchResult))}
-                  disabled={actioningEmail === searchResult.email}
+                  disabled={actioningEmail === searchResult.email || isChecker}
                   variant={isClientEnabled(searchResult) ? "danger" : "primary"}
                   size="sm"
                 >
@@ -346,19 +352,21 @@ export default function ClientSyncPage() {
                       {formatDate(client.lastSyncedAt)}
                     </DataTableCell>
                     <DataTableCell>
-                      <AdminActionButton
-                        onClick={() => handleToggleStatus(client.email, enabled)}
-                        disabled={actioningEmail === client.email}
-                        variant={enabled ? "danger" : "secondary"}
-                        size="sm"
-                      >
-                        {actioningEmail === client.email 
-                          ? "Submitting..." 
-                          : enabled 
-                            ? "Disable" 
-                            : "Enable"
-                        }
-                      </AdminActionButton>
+                      {!isChecker && (
+                        <AdminActionButton
+                          onClick={() => handleToggleStatus(client.email, enabled)}
+                          disabled={actioningEmail === client.email}
+                          variant={enabled ? "danger" : "secondary"}
+                          size="sm"
+                        >
+                          {actioningEmail === client.email 
+                            ? "Submitting..." 
+                            : enabled 
+                              ? "Disable" 
+                              : "Enable"
+                          }
+                        </AdminActionButton>
+                      )}
                     </DataTableCell>
                   </DataTableRow>
                 );

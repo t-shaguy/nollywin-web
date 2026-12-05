@@ -85,45 +85,18 @@ export function summarizeChangeRequest(request: ChangeRequest): string {
       
       case "RaffleWinner":
         // V39: Handle REDEEM and FULFIL actions
-        const parts = [];
+        // Format: "<Action label> · <winner name> · <prize name>"
+        const winnerName = body.winnerName || body.winner || null;
+        const prizeName = body.prizeName || body.prize || null;
         
-        // Extract bank details for REDEEM actions
-        if (body.bankName || body.accountNumber) {
-          const bankDetails = [];
-          if (body.bankName) bankDetails.push(body.bankName);
-          if (body.accountNumber) {
-            // Show only last 4 digits
-            const accNum = String(body.accountNumber);
-            const masked = accNum.length > 4 ? '****' + accNum.slice(-4) : accNum;
-            bankDetails.push(masked);
-          }
-          if (bankDetails.length > 0) parts.push(bankDetails.join(' '));
-        }
-        
-        // Extract delivery address for REDEEM actions
-        if (body.deliveryAddress) {
-          const addr = String(body.deliveryAddress);
-          const truncated = addr.length > 40 ? addr.substring(0, 40) + '...' : addr;
-          parts.push(truncated);
-        }
-        
-        // Extract payout reference for FULFIL actions
-        if (body.payoutReference) {
-          parts.push(`Ref: ${body.payoutReference}`);
-        }
-        
-        // Extract fulfilled date
-        if (body.fulfilledOn) {
-          parts.push(`on ${body.fulfilledOn}`);
-        }
-        
-        // Show attached file indicator
-        if (request.hasFile) {
-          parts.push('Attached file: Yes');
-        }
-        
-        if (parts.length > 0) {
-          details = `: ${parts.join(', ')}`;
+        if (winnerName && prizeName) {
+          details = ` · ${winnerName} · ${prizeName}`;
+        } else if (winnerName) {
+          details = ` · ${winnerName}`;
+        } else if (prizeName) {
+          details = ` · ${prizeName}`;
+        } else {
+          details = " · Draw winner";
         }
         break;
         

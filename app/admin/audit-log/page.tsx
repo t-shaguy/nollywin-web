@@ -286,14 +286,14 @@ export default function AuditLogPage() {
         </div>
         <div className="flex items-center gap-2">
           <DownloadMenu
-            reportKey="audit-log"
+            endpoint="/admin/audit-log"
             filters={{
               resourceType: filters.resourceType || undefined,
               actorEmail: filters.actorEmail || undefined,
               description: filters.description || undefined,
               success: filters.status ? filters.status === "success" : undefined,
             }}
-            onPrintClick={() => setShowPrintView(true)}
+            screenLabel="audit-log"
           />
           <Button
             variant="ghost"

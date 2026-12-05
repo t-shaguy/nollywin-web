@@ -15,6 +15,8 @@ import {
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminActionButton } from "@/components/admin/admin-action-button";
 import { DownloadMenu } from "@/components/admin/download-menu";
+import { useIsChecker } from "@/hooks/use-is-checker";
+import { ViewOnlyChip } from "@/components/admin/view-only-chip";
 
 interface PackageFormData {
   name: string;
@@ -26,6 +28,7 @@ interface PackageFormData {
 }
 
 export default function PackagesPage() {
+  const isChecker = useIsChecker();
   const [packages, setPackages] = useState<SubscriptionPackage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -168,7 +171,8 @@ export default function PackagesPage() {
         title="Packages & Fees" 
         description="Manage subscription plans and pricing"
         action={
-          <div className="flex gap-2">
+          <div className="flex gap-2 items-center">
+            {isChecker && <ViewOnlyChip />}
             {packages.length > 0 && (
               <DownloadMenu
                 endpoint="/admin/packages"
@@ -176,9 +180,11 @@ export default function PackagesPage() {
                 screenLabel="packages"
               />
             )}
-            <AdminActionButton icon={Plus} onClick={() => setShowAddModal(true)} size="md">
-              Add Package
-            </AdminActionButton>
+            {!isChecker && (
+              <AdminActionButton icon={Plus} onClick={() => setShowAddModal(true)} size="md">
+                Add Package
+              </AdminActionButton>
+            )}
           </div>
         }
       />
@@ -252,14 +258,16 @@ export default function PackagesPage() {
               </div>
 
               {/* Edit button */}
-              <AdminActionButton 
-                variant="secondary" 
-                onClick={() => handleEdit(pkg)} 
-                size="sm"
-                className="w-full"
-              >
-                Edit
-              </AdminActionButton>
+              {!isChecker && (
+                <AdminActionButton 
+                  variant="secondary" 
+                  onClick={() => handleEdit(pkg)} 
+                  size="sm"
+                  className="w-full"
+                >
+                  Edit
+                </AdminActionButton>
+              )}
             </div>
           ))}
         </div>

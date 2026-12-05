@@ -1,27 +1,28 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
-import { Plus, CheckCircle, Download } from "lucide-react";
+import { Plus, CheckCircle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminCard } from "@/components/admin/admin-card";
 import { DownloadMenu } from "@/components/admin/download-menu";
+import { TriviaBulkUpload } from "@/components/admin/trivia-bulk-upload";
 import {
   getTriviaCategories,
   getTriviaStages,
   createTriviaCategory,
   createTriviaStage,
   createTriviaQuestion,
-  downloadTriviaQuestionsCsvTemplate,
-  bulkUploadTriviaQuestions,
   type TriviaCategory,
   type TriviaStage,
   type CreateCategoryRequest,
   type CreateStageRequest,
   type CreateQuestionRequest,
 } from "@/lib/api/admin";
+import { useIsChecker } from "@/hooks/use-is-checker";
+import { ViewOnlyChip } from "@/components/admin/view-only-chip";
 
 interface CategoryFormData {
   name: string;
@@ -47,6 +48,7 @@ interface QuestionFormData {
 }
 
 export default function TriviaSetupPage() {
+  const isChecker = useIsChecker();
   const [categories, setCategories] = useState<TriviaCategory[]>([]);
   const [stages, setStages] = useState<TriviaStage[]>([]);
   const [loading, setLoading] = useState(true);
@@ -57,9 +59,6 @@ export default function TriviaSetupPage() {
   const [showQuestionModal, setShowQuestionModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [uploadingCSV, setUploadingCSV] = useState(false);
-  
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { register: registerCat, handleSubmit: handleSubmitCat, reset: resetCat, formState: { errors: errorsCat } } = useForm<CategoryFormData>();
   const { register: registerStage, handleSubmit: handleSubmitStage, reset: resetStage, formState: { errors: errorsStage } } = useForm<StageFormData>();
@@ -168,39 +167,6 @@ export default function TriviaSetupPage() {
     }
   };
 
-  const downloadCSVTemplate = async () => {
-    try {
-      await downloadTriviaQuestionsCsvTemplate();
-    } catch (err) {
-      console.error("Error downloading CSV template:", err);
-      setError(err instanceof Error ? err.message : "Failed to download CSV template");
-    }
-  };
-
-  const handleBulkUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    
-    if (!file.name.endsWith(".csv")) {
-      setError("Please select a valid CSV file");
-      return;
-    }
-    
-    try {
-      setUploadingCSV(true);
-      setError(null);
-      const response = await bulkUploadTriviaQuestions(file);
-      setSuccessMessage(`Bulk upload submitted for approval! Change Request ID: ${response.changeRequestId}`);
-      // Reset file input
-      event.target.value = "";
-    } catch (err) {
-      console.error("Error uploading CSV:", err);
-      setError(err instanceof Error ? err.message : "Failed to upload CSV file");
-    } finally {
-      setUploadingCSV(false);
-    }
-  };
-
   if (loading) {
     return (
       <div className="space-y-4 sm:space-y-5">
@@ -216,7 +182,10 @@ export default function TriviaSetupPage() {
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      <AdminPageHeader title="Trivia Setup" />
+      <div className="flex items-center gap-3">
+        <AdminPageHeader title="Trivia Setup" />
+        {isChecker && <ViewOnlyChip />}
+      </div>
 
       {/* Success Message */}
       {successMessage && (
@@ -249,17 +218,19 @@ export default function TriviaSetupPage() {
                   screenLabel="trivia-categories"
                 />
               )}
-              <Button 
-                variant="outline" 
-                onClick={() => {
-                  resetCat({ name: "", active: true });
-                  setShowCategoryModal(true);
-                }}
-                className="gap-1.5 text-xs h-8 px-2.5"
-              >
-                <Plus size={14} />
-                <span>Add</span>
-              </Button>
+              {!isChecker && (
+                <Button 
+                  variant="outline" 
+                  onClick={() => {
+                    resetCat({ name: "", active: true });
+                    setShowCategoryModal(true);
+                  }}
+                  className="gap-1.5 text-xs h-8 px-2.5"
+                >
+                  <Plus size={14} />
+                  <span>Add</span>
+                </Button>
+              )}
             </div>
           }
         >
@@ -293,17 +264,19 @@ export default function TriviaSetupPage() {
                   screenLabel="trivia-stages"
                 />
               )}
-              <Button 
-                variant="outline" 
-                onClick={() => {
-                  resetStage({ name: "", sortOrder: stages.length + 1, active: true, difficultyLabel: "" });
-                  setShowStageModal(true);
-                }}
-                className="gap-1.5 text-xs h-8 px-2.5"
-              >
-                <Plus size={14} />
-                <span>Add</span>
-              </Button>
+              {!isChecker && (
+                <Button 
+                  variant="outline" 
+                  onClick={() => {
+                    resetStage({ name: "", sortOrder: stages.length + 1, active: true, difficultyLabel: "" });
+                    setShowStageModal(true);
+                  }}
+                  className="gap-1.5 text-xs h-8 px-2.5"
+                >
+                  <Plus size={14} />
+                  <span>Add</span>
+                </Button>
+              )}
             </div>
           }
         >
@@ -344,70 +317,8 @@ export default function TriviaSetupPage() {
         </div>
       </AdminCard>
 
-      {/* Questions Section */}
-      <AdminCard 
-        title="Trivia Questions"
-        action={
-          <DownloadMenu
-            endpoint="/admin/trivia/questions"
-            filters={{}}
-            screenLabel="trivia-questions"
-          />
-        }
-      >
-        <div className="flex flex-col sm:flex-row gap-2 mb-4">
-          <Button variant="outline" onClick={downloadCSVTemplate} className="gap-1.5 text-xs h-8 px-2.5">
-            <Download size={14} />
-            CSV Template
-          </Button>
-          <Button 
-            type="button"
-            variant="outline" 
-            disabled={uploadingCSV}
-            onClick={() => {
-              console.log("Bulk upload button clicked");
-              fileInputRef.current?.click();
-            }}
-            className="gap-1.5 text-xs h-8 px-2.5 flex-1 sm:flex-initial"
-          >
-            <Plus size={14} />
-            {uploadingCSV ? "Uploading..." : "Bulk Upload CSV"}
-          </Button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".csv"
-            onChange={handleBulkUpload}
-            className="hidden"
-            disabled={uploadingCSV}
-          />
-          <Button 
-            variant="outline" 
-            onClick={() => {
-              resetQuestion({ 
-                questionText: "", 
-                optionA: "", 
-                optionB: "", 
-                optionC: "", 
-                optionD: "", 
-                correctOption: "A", 
-                stageName: "", 
-                categoryName: "" 
-              });
-              setShowQuestionModal(true);
-            }}
-            className="gap-1.5 text-xs h-8 px-2.5"
-          >
-            <Plus size={14} />
-            Add Question
-          </Button>
-        </div>
-        
-        <div className="bg-secondary/20 rounded p-3 text-xs text-muted-foreground text-center">
-          <p>Use the form above to add questions individually, or download the CSV template for bulk uploads.</p>
-          <p className="mt-1 text-xs">All questions are submitted for maker-checker approval before going live.</p>
-        </div>
-      </AdminCard>
+      {/* Bulk Upload Questions */}
+      {!isChecker && <TriviaBulkUpload />}
 
       {/* Category Modal */}
       <Modal

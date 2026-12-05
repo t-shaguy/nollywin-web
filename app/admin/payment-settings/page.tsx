@@ -5,6 +5,8 @@ import { CreditCard, CheckCircle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { getPaymentSettings, setPaymentCallbackUrl, type PaymentSetting } from "@/lib/api/admin";
+import { useIsChecker } from "@/hooks/use-is-checker";
+import { ViewOnlyChip } from "@/components/admin/view-only-chip";
 
 interface CallbackFormData {
   channel: "WEB" | "MOBILE";
@@ -12,6 +14,7 @@ interface CallbackFormData {
 }
 
 export default function PaymentSettingsPage() {
+  const isChecker = useIsChecker();
   const [settings, setSettings] = useState<PaymentSetting[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -79,9 +82,12 @@ export default function PaymentSettingsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold">Payment Settings</h1>
-        <p className="text-muted-foreground text-sm mt-1">Configure payment gateway callbacks and settings</p>
+      <div className="flex items-center gap-3">
+        <div>
+          <h1 className="text-xl font-semibold">Payment Settings</h1>
+          <p className="text-muted-foreground text-sm mt-1">Configure payment gateway callbacks and settings</p>
+        </div>
+        {isChecker && <ViewOnlyChip />}
       </div>
 
       {/* Success Message */}
@@ -137,6 +143,7 @@ export default function PaymentSettingsPage() {
             <select
               {...register("channel", { required: "Channel is required" })}
               className="w-full px-3 py-2 bg-background border border-border rounded text-[13px]"
+              disabled={isChecker}
             >
               <option value="">Select a channel</option>
               <option value="WEB">WEB</option>
@@ -156,6 +163,7 @@ export default function PaymentSettingsPage() {
                 }
               })}
               placeholder="https://api.nollywin.com/webhooks/payment"
+              disabled={isChecker}
             />
             {errors.callbackUrl && <p className="text-destructive text-sm mt-1">{errors.callbackUrl.message}</p>}
             <div className="mt-2 p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-xl">
@@ -166,9 +174,11 @@ export default function PaymentSettingsPage() {
             </div>
           </div>
 
-          <Button type="submit" variant="gradient" className="w-full justify-center" disabled={submitting}>
-            {submitting ? "Saving..." : "Set Callback URL"}
-          </Button>
+          {!isChecker && (
+            <Button type="submit" variant="gradient" className="w-full justify-center" disabled={submitting}>
+              {submitting ? "Saving..." : "Set Callback URL"}
+            </Button>
+          )}
         </form>
       </div>
     </div>

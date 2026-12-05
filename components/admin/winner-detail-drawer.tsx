@@ -25,6 +25,8 @@ interface WinnerDetailDrawerProps {
   winnerId: string | null;
   /** Callback when redeem/fulfil action is triggered */
   onActionClick?: (action: "REDEEM_CASH" | "REDEEM_ITEM" | "FULFIL_CASH" | "FULFIL_ITEM", winnerId: string) => void;
+  /** Whether the user is a checker (read-only) */
+  isChecker?: boolean;
 }
 
 export function WinnerDetailDrawer({
@@ -32,6 +34,7 @@ export function WinnerDetailDrawer({
   onClose,
   winnerId,
   onActionClick,
+  isChecker = false,
 }: WinnerDetailDrawerProps) {
   const [detail, setDetail] = useState<WinnerDetail | null>(null);
   const [loading, setLoading] = useState(false);
@@ -480,7 +483,7 @@ export function WinnerDetailDrawer({
                     </div>
                   )}
 
-                  {detail.requires && onActionClick && (
+                  {detail.requires && onActionClick && !isChecker && (
                     <div className="pt-2 border-t border-border">
                       <Button
                         onClick={() => onActionClick(detail.requires!, winnerId!)}

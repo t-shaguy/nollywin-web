@@ -5,6 +5,8 @@ import { Save, CheckCircle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { getGameSettings, updateGameSettings, type UpdateGameSettingsRequest, type GameSettings } from "@/lib/api/admin";
+import { useIsChecker } from "@/hooks/use-is-checker";
+import { ViewOnlyChip } from "@/components/admin/view-only-chip";
 
 interface GameSettingsFormData {
   pointsPerCorrectAnswer: number;
@@ -12,6 +14,7 @@ interface GameSettingsFormData {
 }
 
 export default function GameSettingsPage() {
+  const isChecker = useIsChecker();
   const [settings, setSettings] = useState<GameSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -78,8 +81,9 @@ export default function GameSettingsPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center gap-3">
         <h1 className="text-3xl font-extrabold">Game Settings</h1>
+        {isChecker && <ViewOnlyChip />}
       </div>
 
       {/* Success Message */}
@@ -113,6 +117,7 @@ export default function GameSettingsPage() {
                 min: { value: 1, message: "Must be at least 1" } 
               })} 
               placeholder="10"
+              disabled={isChecker}
             />
             {errors.pointsPerCorrectAnswer && (
               <p className="text-destructive text-sm mt-1">{errors.pointsPerCorrectAnswer.message}</p>
@@ -133,6 +138,7 @@ export default function GameSettingsPage() {
                 max: { value: 300, message: "Must be 300 seconds or less" }
               })} 
               placeholder="30"
+              disabled={isChecker}
             />
             {errors.secondsPerQuestion && (
               <p className="text-destructive text-sm mt-1">{errors.secondsPerQuestion.message}</p>
@@ -142,15 +148,17 @@ export default function GameSettingsPage() {
             </p>
           </div>
 
-          <Button 
-            type="submit" 
-            variant="gradient" 
-            className="w-full justify-center gap-2" 
-            disabled={submitting}
-          >
-            <Save size={16} />
-            {submitting ? "Saving..." : "Save Settings"}
-          </Button>
+          {!isChecker && (
+            <Button 
+              type="submit" 
+              variant="gradient" 
+              className="w-full justify-center gap-2" 
+              disabled={submitting}
+            >
+              <Save size={16} />
+              {submitting ? "Saving..." : "Save Settings"}
+            </Button>
+          )}
         </form>
       </div>
 

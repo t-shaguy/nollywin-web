@@ -309,6 +309,35 @@ export function MoneyReceivedReport() {
           Payments
         </button>
       </div>
+
+      {/* Tab Header with Download */}
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="text-lg font-semibold">
+          {subTab === "overview" ? "Overview" : "Payments List"}
+        </h2>
+        {dateFrom && dateTo && (
+          <DownloadMenu
+            endpoint={subTab === "overview" ? "/admin/reports/income" : "/admin/reports/income/payments"}
+            filters={
+              subTab === "overview"
+                ? {
+                    from: lagosToUTC(dateFrom, false),
+                    to: lagosToUTC(dateTo, true),
+                  }
+                : {
+                    from: lagosToUTC(dateFrom, false),
+                    to: lagosToUTC(dateTo, true),
+                    status: paymentsFilters.status,
+                    packageId: paymentsFilters.packageId,
+                    product: paymentsFilters.product,
+                    source: paymentsFilters.source,
+                    search: paymentsFilters.search,
+                  }
+            }
+            screenLabel={subTab === "overview" ? "income-overview" : "income-payments"}
+          />
+        )}
+      </div>
       
       {/* Shared Filter Bar */}
       <div className="bg-card border border-border rounded p-4 space-y-4">
@@ -362,16 +391,6 @@ export function MoneyReceivedReport() {
           <Button onClick={clearFilters} variant="outline" size="sm">
             Clear filters
           </Button>
-          {subTab === "overview" && dateFrom && dateTo && (
-            <DownloadMenu
-              endpoint="/admin/reports/income"
-              filters={{
-                from: lagosToUTC(dateFrom, false),
-                to: lagosToUTC(dateTo, true),
-              }}
-              screenLabel="income-overview"
-            />
-          )}
         </div>
       </div>
       
@@ -466,25 +485,6 @@ export function MoneyReceivedReport() {
                   </button>
                 </Badge>
               ))}
-            </div>
-          )}
-          
-          {/* Download Button */}
-          {dateFrom && dateTo && (
-            <div className="pt-2 flex gap-2">
-              <DownloadMenu
-                endpoint="/admin/reports/income/payments"
-                filters={{
-                  from: lagosToUTC(dateFrom, false),
-                  to: lagosToUTC(dateTo, true),
-                  ...(paymentsFilters.status && { status: paymentsFilters.status }),
-                  ...(paymentsFilters.packageId && { packageId: paymentsFilters.packageId }),
-                  ...(paymentsFilters.product && { product: paymentsFilters.product }),
-                  ...(paymentsFilters.source && { source: paymentsFilters.source }),
-                  ...(paymentsFilters.search && { search: paymentsFilters.search }),
-                }}
-                screenLabel="income-payments"
-              />
             </div>
           )}
         </div>

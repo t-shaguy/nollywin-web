@@ -12,6 +12,8 @@ import {
   sendNotification,
   getSentNotifications,
 } from "@/lib/api/admin";
+import { useIsChecker } from "@/hooks/use-is-checker";
+import { ViewOnlyChip } from "@/components/admin/view-only-chip";
 
 type TabType = "compose" | "sent";
 type ComposeMode = "broadcast" | "targeted";
@@ -28,7 +30,8 @@ interface TargetedFormData {
 }
 
 export default function NotificationsPage() {
-  const [activeTab, setActiveTab] = useState<TabType>("compose");
+  const isChecker = useIsChecker();
+  const [activeTab, setActiveTab] = useState<TabType>(isChecker ? "sent" : "compose");
   const [composeMode, setComposeMode] = useState<ComposeMode>("broadcast");
   const [submitting, setSubmitting] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -133,34 +136,39 @@ export default function NotificationsPage() {
   return (
     <div className="space-y-8">
       <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold">Notifications</h1>
-          <p className="text-muted-foreground mt-1 text-[13px]">Broadcast or send targeted notifications to users</p>
+        <div className="flex items-center gap-3">
+          <div>
+            <h1 className="text-xl font-semibold">Notifications</h1>
+            <p className="text-muted-foreground mt-1 text-[13px]">Broadcast or send targeted notifications to users</p>
+          </div>
+          {isChecker && <ViewOnlyChip />}
         </div>
         {activeTab === "sent" && sentNotifications.length > 0 && (
           <DownloadMenu
-            reportKey="notifications"
+            endpoint="/admin/notifications"
             filters={sentFilters}
-            onPrintClick={() => setShowPrintView(true)}
+            screenLabel="notifications"
           />
         )}
       </div>
 
       {/* Tab Navigation */}
       <div className="flex gap-2 border-b border-border">
-        <button
-          onClick={() => setActiveTab("compose")}
-          className={`px-6 py-3 font-medium text-[13px] border-b-2 transition-colors ${
-            activeTab === "compose"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            <Send size={16} />
-            Compose
-          </div>
-        </button>
+        {!isChecker && (
+          <button
+            onClick={() => setActiveTab("compose")}
+            className={`px-6 py-3 font-medium text-[13px] border-b-2 transition-colors ${
+              activeTab === "compose"
+                ? "border-primary text-primary"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              <Send size={16} />
+              Compose
+            </div>
+          </button>
+        )}
         <button
           onClick={() => {
             setActiveTab("sent");
