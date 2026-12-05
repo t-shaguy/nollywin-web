@@ -321,9 +321,25 @@ export default function WinnersPage() {
         {((activeTab === "winners" && winners.length > 0) ||
           (activeTab === "redemptions" && redemptions.length > 0)) && (
           <DownloadMenu
-            reportKey={activeTab === "winners" ? "winners" : "redemptions"}
-            filters={activeTab === "winners" ? winnersFilters : redemptionsFilters}
-            onPrintClick={() => setShowPrintView(true)}
+            endpoint={activeTab === "winners" ? "/admin/rewards/winners" : "/admin/reports/raffles/redemptions"}
+            filters={
+              activeTab === "winners"
+                ? {
+                    ...(winnersFilters.drawId && { drawId: winnersFilters.drawId }),
+                    ...(winnersFilters.status && { status: winnersFilters.status }),
+                    ...(winnersFilters.prizeType && { prizeType: winnersFilters.prizeType }),
+                    ...(winnersFilters.search && { search: winnersFilters.search }),
+                    ...(winnersFilters.from && { from: winnersFilters.from }),
+                    ...(winnersFilters.to && { to: winnersFilters.to }),
+                  }
+                : {
+                    ...(redemptionsFilters.status && { status: redemptionsFilters.status }),
+                    ...(redemptionsFilters.redeemType && { prizeType: redemptionsFilters.redeemType }),
+                    ...(redemptionsFilters.from && { from: redemptionsFilters.from }),
+                    ...(redemptionsFilters.to && { to: redemptionsFilters.to }),
+                  }
+            }
+            screenLabel={activeTab === "winners" ? "winners" : "redemptions"}
           />
         )}
       </div>

@@ -38,6 +38,7 @@ import {
 } from "@/lib/utils/money-report-utils";
 import { getPackages, type SubscriptionPackage } from "@/lib/api/admin";
 import { adminLogger } from "@/lib/utils/admin-response-handler";
+import { DownloadMenu } from "@/components/admin/download-menu";
 
 type SubTab = "overview" | "payments";
 
@@ -361,6 +362,16 @@ export function MoneyReceivedReport() {
           <Button onClick={clearFilters} variant="outline" size="sm">
             Clear filters
           </Button>
+          {subTab === "overview" && dateFrom && dateTo && (
+            <DownloadMenu
+              endpoint="/admin/reports/income"
+              filters={{
+                from: lagosToUTC(dateFrom, false),
+                to: lagosToUTC(dateTo, true),
+              }}
+              screenLabel="income-overview"
+            />
+          )}
         </div>
       </div>
       
@@ -455,6 +466,25 @@ export function MoneyReceivedReport() {
                   </button>
                 </Badge>
               ))}
+            </div>
+          )}
+          
+          {/* Download Button */}
+          {dateFrom && dateTo && (
+            <div className="pt-2 flex gap-2">
+              <DownloadMenu
+                endpoint="/admin/reports/income/payments"
+                filters={{
+                  from: lagosToUTC(dateFrom, false),
+                  to: lagosToUTC(dateTo, true),
+                  ...(paymentsFilters.status && { status: paymentsFilters.status }),
+                  ...(paymentsFilters.packageId && { packageId: paymentsFilters.packageId }),
+                  ...(paymentsFilters.product && { product: paymentsFilters.product }),
+                  ...(paymentsFilters.source && { source: paymentsFilters.source }),
+                  ...(paymentsFilters.search && { search: paymentsFilters.search }),
+                }}
+                screenLabel="income-payments"
+              />
             </div>
           )}
         </div>

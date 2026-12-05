@@ -14,6 +14,7 @@ import {
 } from "@/lib/api/admin";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminActionButton } from "@/components/admin/admin-action-button";
+import { DownloadMenu } from "@/components/admin/download-menu";
 
 interface PackageFormData {
   name: string;
@@ -167,9 +168,18 @@ export default function PackagesPage() {
         title="Packages & Fees" 
         description="Manage subscription plans and pricing"
         action={
-          <AdminActionButton icon={Plus} onClick={() => setShowAddModal(true)} size="md">
-            Add Package
-          </AdminActionButton>
+          <div className="flex gap-2">
+            {packages.length > 0 && (
+              <DownloadMenu
+                endpoint="/admin/packages"
+                filters={{}}
+                screenLabel="packages"
+              />
+            )}
+            <AdminActionButton icon={Plus} onClick={() => setShowAddModal(true)} size="md">
+              Add Package
+            </AdminActionButton>
+          </div>
         }
       />
 

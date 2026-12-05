@@ -144,9 +144,9 @@ export default function UsersPage() {
           <p className="text-[13px] text-muted-foreground">Manage user accounts and subscriptions</p>
         </div>
         <DownloadMenu
-          reportKey="users"
+          endpoint="/admin/users"
           filters={{}}
-          onPrintClick={() => setShowPrintView(true)}
+          screenLabel="users"
         />
       </div>
 

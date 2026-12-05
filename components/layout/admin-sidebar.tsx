@@ -7,7 +7,7 @@ import { useAdminAuthStore } from "@/store/admin-auth-store";
 import { useEffect, useState } from "react";
 import { getChangeRequests } from "@/lib/api/admin";
 
-const NAV_ITEMS: Array<{ icon: any; label: string; href: string; makerOnly?: boolean }> = [
+const NAV_ITEMS: Array<{ icon: any; label: string; href: string }> = [
   { icon: BarChart3, label: "Overview", href: "/admin/overview" },
   { icon: Upload, label: "Trivia Setup", href: "/admin/trivia-setup" },
   { icon: Settings, label: "Game Settings", href: "/admin/game-settings" },
@@ -15,7 +15,7 @@ const NAV_ITEMS: Array<{ icon: any; label: string; href: string; makerOnly?: boo
   { icon: Users, label: "Users", href: "/admin/users" },
   { icon: FileBarChart2, label: "Reports", href: "/admin/reports" },
   { icon: Trophy, label: "Rewards", href: "/admin/rewards" },
-  { icon: Award, label: "Winners", href: "/admin/winners", makerOnly: true },
+  { icon: Award, label: "Winners", href: "/admin/winners" },
   { icon: RefreshCw, label: "Client Sync", href: "/admin/client-sync" },
   { icon: ShieldCheck, label: "Approvals", href: "/admin/change-requests" },
   { icon: Bell, label: "Notifications", href: "/admin/notifications" },
@@ -74,12 +74,8 @@ export function AdminSidebar({ onClose }: { onClose?: () => void }) {
     if (onClose) onClose();
   };
   
-  // For checkers, show only Approvals
-  // For makers/admins, show all items except makerOnly items for non-makers
-  // Note: AdminRole has "ADMIN" (maker) and "AUTH" (checker), no "MAKER" type
-  const visibleNavItems = isChecker 
-    ? NAV_ITEMS.filter(item => item.href === '/admin/change-requests')
-    : NAV_ITEMS.filter(item => !item.makerOnly || (session?.role && session.role === 'ADMIN'));
+  // Show all items to both makers and checkers
+  const visibleNavItems = NAV_ITEMS;
   
   // Logo link depends on role
   const logoHref = isChecker ? '/admin/change-requests' : '/admin/overview';

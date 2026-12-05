@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminCard } from "@/components/admin/admin-card";
+import { DownloadMenu } from "@/components/admin/download-menu";
 import {
   getTriviaCategories,
   getTriviaStages,
@@ -240,17 +241,26 @@ export default function TriviaSetupPage() {
         <AdminCard
           title="Trivia Categories"
           action={
-            <Button 
-              variant="outline" 
-              onClick={() => {
-                resetCat({ name: "", active: true });
-                setShowCategoryModal(true);
-              }}
-              className="gap-1.5 text-xs h-8 px-2.5"
-            >
-              <Plus size={14} />
-              <span>Add</span>
-            </Button>
+            <div className="flex gap-2">
+              {categories.length > 0 && (
+                <DownloadMenu
+                  endpoint="/admin/trivia/categories"
+                  filters={{}}
+                  screenLabel="trivia-categories"
+                />
+              )}
+              <Button 
+                variant="outline" 
+                onClick={() => {
+                  resetCat({ name: "", active: true });
+                  setShowCategoryModal(true);
+                }}
+                className="gap-1.5 text-xs h-8 px-2.5"
+              >
+                <Plus size={14} />
+                <span>Add</span>
+              </Button>
+            </div>
           }
         >
           <div className="space-y-2">
@@ -275,17 +285,26 @@ export default function TriviaSetupPage() {
         <AdminCard
           title="Trivia Stages"
           action={
-            <Button 
-              variant="outline" 
-              onClick={() => {
-                resetStage({ name: "", sortOrder: stages.length + 1, active: true, difficultyLabel: "" });
-                setShowStageModal(true);
-              }}
-              className="gap-1.5 text-xs h-8 px-2.5"
-            >
-              <Plus size={14} />
-              <span>Add</span>
-            </Button>
+            <div className="flex gap-2">
+              {stages.length > 0 && (
+                <DownloadMenu
+                  endpoint="/admin/trivia/stages"
+                  filters={{}}
+                  screenLabel="trivia-stages"
+                />
+              )}
+              <Button 
+                variant="outline" 
+                onClick={() => {
+                  resetStage({ name: "", sortOrder: stages.length + 1, active: true, difficultyLabel: "" });
+                  setShowStageModal(true);
+                }}
+                className="gap-1.5 text-xs h-8 px-2.5"
+              >
+                <Plus size={14} />
+                <span>Add</span>
+              </Button>
+            </div>
           }
         >
           <div className="space-y-2">
@@ -309,8 +328,33 @@ export default function TriviaSetupPage() {
         </AdminCard>
       </div>
 
+      {/* Prizes Section */}
+      <AdminCard 
+        title="Trivia Prizes"
+        action={
+          <DownloadMenu
+            endpoint="/admin/trivia/prizes"
+            filters={{}}
+            screenLabel="trivia-prizes"
+          />
+        }
+      >
+        <div className="bg-secondary/20 rounded p-3 text-xs text-muted-foreground text-center">
+          <p>Trivia prizes are configured by stage. Use the download button to export the current prize configuration.</p>
+        </div>
+      </AdminCard>
+
       {/* Questions Section */}
-      <AdminCard title="Trivia Questions">
+      <AdminCard 
+        title="Trivia Questions"
+        action={
+          <DownloadMenu
+            endpoint="/admin/trivia/questions"
+            filters={{}}
+            screenLabel="trivia-questions"
+          />
+        }
+      >
         <div className="flex flex-col sm:flex-row gap-2 mb-4">
           <Button variant="outline" onClick={downloadCSVTemplate} className="gap-1.5 text-xs h-8 px-2.5">
             <Download size={14} />

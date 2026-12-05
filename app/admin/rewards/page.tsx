@@ -31,6 +31,9 @@ import {
   type DrawWinner,
 } from "@/lib/api/admin";
 import { cn } from "@/lib/utils";
+import { DownloadMenu } from "@/components/admin/download-menu";
+import { ViewOnlyChip } from "@/components/admin/view-only-chip";
+import { useIsChecker } from "@/hooks/use-is-checker";
 
 type ViewMode = "list" | "detail" | "standings" | "winners";
 
@@ -71,6 +74,8 @@ function getProjectedTier(rank: number, tiers: { position: number; tierName: str
 }
 
 export default function AdminRewardsPage() {
+  const isChecker = useIsChecker();
+  
   // State
   const [viewMode, setViewMode] = useState<ViewMode>("list");
   const [draws, setDraws] = useState<AdminDrawDetails[]>([]);
@@ -400,14 +405,19 @@ export default function AdminRewardsPage() {
             <h1 className="text-xl font-semibold">Rewards</h1>
             <p className="text-[13px] text-muted-foreground mt-1">Manage points-based draws (V37)</p>
           </div>
-          <Button
-            variant="gradient"
-            size="md"
-            icon={<Plus size={16} strokeWidth={1.5} />}
-            onClick={() => setShowCreateModal(true)}
-          >
-            Create Draw
-          </Button>
+          <div className="flex items-center gap-3">
+            {isChecker && <ViewOnlyChip />}
+            {!isChecker && (
+              <Button
+                variant="gradient"
+                size="md"
+                icon={<Plus size={16} strokeWidth={1.5} />}
+                onClick={() => setShowCreateModal(true)}
+              >
+                Create Draw
+              </Button>
+            )}
+          </div>
         </div>
 
         {/* Success Message with Result Summary */}
@@ -448,6 +458,19 @@ export default function AdminRewardsPage() {
             </button>
           ))}
         </div>
+
+        {/* Download Button */}
+        {draws.length > 0 && (
+          <div className="flex justify-end">
+            <DownloadMenu
+              endpoint="/admin/rewards/draws"
+              filters={{
+                ...(statusFilter && { status: statusFilter }),
+              }}
+              screenLabel="draws-list"
+            />
+          </div>
+        )}
 
         {/* List */}
         {loading ? (
@@ -1085,6 +1108,15 @@ export default function AdminRewardsPage() {
             Back to Details
           </Button>
           <h1 className="text-xl font-semibold">Standings: {selectedDraw.prizeName}</h1>
+          <div className="ml-auto">
+            {standings.length > 0 && (
+              <DownloadMenu
+                endpoint={`/admin/rewards/draws/${selectedDraw.id}/standings`}
+                filters={{}}
+                screenLabel={`standings-${selectedDraw.raffleCode}`}
+              />
+            )}
+          </div>
         </div>
 
         {error && (
@@ -1158,6 +1190,15 @@ export default function AdminRewardsPage() {
             Back to Details
           </Button>
           <h1 className="text-xl font-semibold">Winners: {selectedDraw.prizeName}</h1>
+          <div className="ml-auto">
+            {winners.length > 0 && (
+              <DownloadMenu
+                endpoint={`/admin/rewards/draws/${selectedDraw.id}/winners`}
+                filters={{}}
+                screenLabel={`winners-${selectedDraw.raffleCode}`}
+              />
+            )}
+          </div>
         </div>
 
         {error && (

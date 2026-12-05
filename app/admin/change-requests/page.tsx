@@ -478,9 +478,12 @@ export default function ChangeRequestsPage() {
           </button>
           
           <DownloadMenu
-            reportKey="change-requests"
-            filters={{ status: statusFilter === "ALL" ? undefined : statusFilter }}
-            onPrintClick={() => setShowPrintView(true)}
+            endpoint="/admin/change-requests"
+            filters={{
+              ...(statusFilter !== "ALL" && { status: statusFilter }),
+              ...(typeFilter !== "ALL" && { resourceType: typeFilter }),
+            }}
+            screenLabel="approvals"
           />
         </div>
       </div>

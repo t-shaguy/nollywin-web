@@ -480,7 +480,31 @@ export default function ReportsPage() {
 
           {/* Summary Tiles */}
           {!loading && summary && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <>
+              {/* Download Buttons */}
+              <div className="flex gap-2 justify-end">
+                <DownloadMenu
+                  endpoint="/admin/reports/subscriptions/summary"
+                  filters={{
+                    from: subscriptionFilters.from,
+                    to: subscriptionFilters.to,
+                  }}
+                  screenLabel="subscriptions-summary"
+                />
+                <DownloadMenu
+                  endpoint="/admin/reports/subscriptions"
+                  filters={{
+                    from: subscriptionFilters.from,
+                    to: subscriptionFilters.to,
+                    search: subscriptionFilters.search,
+                    packageId: subscriptionFilters.packageId,
+                    status: subscriptionFilters.status,
+                  }}
+                  screenLabel="subscriptions"
+                />
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               {/* Total Subscriptions */}
               <div className="bg-card border border-border rounded-xl p-4">
                 <div className="flex items-center gap-3 mb-2">
@@ -513,6 +537,7 @@ export default function ReportsPage() {
                 </div>
               ))}
             </div>
+            </>
           )}
 
           {/* By Package Breakdown */}

@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { DownloadMenu } from "@/components/admin/download-menu";
 import {
   DataTableContainer,
   DataTableHeader,
@@ -410,6 +411,16 @@ export function DrawsReport() {
           <div className="flex gap-2">
             <Button onClick={applyListFilters} size="sm">Apply Filters</Button>
             <Button onClick={clearListFilters} variant="outline" size="sm">Clear filters</Button>
+            <DownloadMenu
+              endpoint="/admin/reports/raffles/draws"
+              filters={{
+                from: listFilters.from,
+                to: listFilters.to,
+                status: listFilters.status,
+                search: listFilters.search,
+              }}
+              screenLabel="draws"
+            />
           </div>
         </div>
 
@@ -641,6 +652,15 @@ export function DrawsReport() {
               </p>
             </div>
 
+            {/* Download Button */}
+            <div className="flex justify-end">
+              <DownloadMenu
+                endpoint={`/admin/reports/raffles/draws/${selectedDrawId}/plans`}
+                filters={{}}
+                screenLabel="draw-plan-split"
+              />
+            </div>
+
             {/* Summary Tiles */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <div className="bg-card border border-border rounded-xl p-3">
@@ -852,6 +872,14 @@ export function DrawsReport() {
           <div className="flex gap-2">
             <Button onClick={applyLeaderboardFilters} size="sm">Apply Filters</Button>
             <Button onClick={clearLeaderboardFilters} variant="outline" size="sm">Clear filters</Button>
+            <DownloadMenu
+              endpoint={`/admin/reports/raffles/draws/${selectedDrawId}/leaderboard`}
+              filters={{
+                packageId: leaderboardFilters.packageId,
+                search: leaderboardFilters.search,
+              }}
+              screenLabel="draw-leaderboard"
+            />
           </div>
         </div>
 

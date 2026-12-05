@@ -14,6 +14,7 @@ import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminTableWrapper } from "@/components/admin/admin-table-wrapper";
 import { AdminActionButton } from "@/components/admin/admin-action-button";
 import { AdminCard } from "@/components/admin/admin-card";
+import { DownloadMenu } from "@/components/admin/download-menu";
 import {
   DataTableContainer,
   DataTableHeader,
@@ -182,14 +183,23 @@ export default function ClientSyncPage() {
         title="Client Sync" 
         description={`${clients.length} synced client${clients.length !== 1 ? "s" : ""}`}
         action={
-          <AdminActionButton 
-            icon={RefreshCw} 
-            onClick={handleRefresh} 
-            disabled={refreshing}
-            size="md"
-          >
-            {refreshing ? "Refreshing..." : "Refresh from Auth"}
-          </AdminActionButton>
+          <div className="flex gap-2">
+            {clients.length > 0 && (
+              <DownloadMenu
+                endpoint="/admin/clients/sync"
+                filters={{}}
+                screenLabel="client-sync"
+              />
+            )}
+            <AdminActionButton 
+              icon={RefreshCw} 
+              onClick={handleRefresh} 
+              disabled={refreshing}
+              size="md"
+            >
+              {refreshing ? "Refreshing..." : "Refresh from Auth"}
+            </AdminActionButton>
+          </div>
         }
       />
 
