@@ -114,7 +114,7 @@ export function TriviaBulkUpload() {
       </div>
 
       <p className="text-xs text-muted-foreground">
-        Use the team template. One sheet only. Stages and category are set automatically.
+        Use the team template. One sheet only.
       </p>
 
       {/* File Input */}
@@ -177,25 +177,15 @@ export function TriviaBulkUpload() {
             </div>
           </div>
 
-          {/* Stage breakdown */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            {Object.entries(successData.preview.byStage).map(([stage, count]) => (
-              <div key={stage} className="bg-card border border-border rounded p-2">
-                <div className="text-xs text-muted-foreground">{stage}</div>
-                <div className="text-sm font-semibold">{count}</div>
-              </div>
-            ))}
-          </div>
-
           {/* Metadata */}
           <div className="text-xs text-muted-foreground space-y-1">
-            <p>Category: {successData.preview.category}</p>
             <p>Rows read: {successData.preview.rowsRead}</p>
+            <p>Questions to add: {successData.preview.toCreate}</p>
             {successData.preview.duplicatesInFile > 0 && (
-              <p>{successData.preview.duplicatesInFile} duplicate{successData.preview.duplicatesInFile !== 1 ? "s" : ""} skipped in the file</p>
+              <p>Duplicates skipped: {successData.preview.duplicatesInFile}</p>
             )}
             {successData.preview.alreadyInSystem > 0 && (
-              <p>{successData.preview.alreadyInSystem} already in the system</p>
+              <p>Already in system: {successData.preview.alreadyInSystem}</p>
             )}
           </div>
 
@@ -207,16 +197,23 @@ export function TriviaBulkUpload() {
                 className="flex items-center gap-2 text-xs font-medium text-muted-foreground hover:text-foreground"
               >
                 {showSkipped ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                Skipped items ({successData.preview.skipped.length})
+                Skipped rows ({successData.preview.skipped.length})
               </button>
               {showSkipped && (
                 <div className="mt-2 max-h-40 overflow-y-auto text-xs text-muted-foreground space-y-1">
                   {successData.preview.skipped.map((item, idx) => (
-                    <div key={idx} className="pl-4">• {item}</div>
+                    <div key={idx} className="pl-4">• Row {typeof item === 'object' && 'row' in item ? item.row : idx + 1}: {typeof item === 'object' && 'reason' in item ? item.reason : item}</div>
                   ))}
                 </div>
               )}
             </div>
+          )}
+
+          {/* Error count if present */}
+          {successData.preview.skipped && successData.preview.skipped.length > 0 && (
+            <p className="text-xs text-muted-foreground">
+              Error count: {successData.preview.skipped.length}
+            </p>
           )}
 
           {/* Actions */}

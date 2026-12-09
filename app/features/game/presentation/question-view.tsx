@@ -1,36 +1,29 @@
-import { CheckCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { TriviaQuestion } from "../data/mock-questions";
 
 export function QuestionView({
   question,
-  currentStage,
-  totalStages,
-  stageDifficulty,
+  currentQuestion,
+  totalQuestions,
   score,
   timeLeft,
   selectedIndex,
   onAnswer,
   onNext,
   isTimeout = false,
-  isLastQuestionInStage = false,
-  answeredQuestionsPerStage = [0, 0, 0],
-  currentQuestionInStage = 0,
+  isLastQuestion = false,
+  answeredQuestions = [],
 }: {
   question: TriviaQuestion;
-  currentStage: number;
-  totalStages: number;
-  stageDifficulty: "Easy" | "Medium" | "Hard";
+  currentQuestion: number;
+  totalQuestions: number;
   score: number;
   timeLeft: number;
   selectedIndex: number | null;
   onAnswer: (optionIndex: number) => void;
   onNext: () => void;
   isTimeout?: boolean;
-  isLastQuestionInStage?: boolean;
-  answeredQuestionsPerStage?: number[];
-  currentQuestionInStage?: number;
+  isLastQuestion?: boolean;
+  answeredQuestions?: number[];
 }) {
   // isTimeout means selectedIndex === -1 (timeout sentinel value)
   const userSelectedAnswer = selectedIndex !== null && selectedIndex >= 0;
@@ -38,27 +31,21 @@ export function QuestionView({
   const isWrong = userSelectedAnswer && selectedIndex !== question.correctIndex;
   const showResult = selectedIndex !== null; // Includes timeout (-1) and actual selections
 
-  const difficultyColors = {
-    Easy: "bg-green-500/10 text-green-500 border-green-500",
-    Medium: "bg-yellow-500/10 text-yellow-500 border-yellow-500",
-    Hard: "bg-red-500/10 text-red-500 border-red-500",
-  };
-
   const optionLabels = ["A", "B", "C", "D", "E"];
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-6 md:py-10 space-y-5 md:space-y-6">
-      {/* Stage Progress Row - horizontal scroll on very narrow screens */}
+      {/* Question Progress Row - horizontal scroll on very narrow screens */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0 overflow-x-auto pb-2 -mb-2">
-          {Array.from({ length: totalStages }).map((_, i) => {
-            const stageNum = i + 1;
-            const stageAnswered = answeredQuestionsPerStage[i];
-            const isCompleted = stageAnswered >= 1;
-            const isCurrent = stageNum === currentStage;
+          {Array.from({ length: totalQuestions }).map((_, i) => {
+            const questionNum = i + 1;
+            const questionAnswered = answeredQuestions[i];
+            const isCompleted = questionAnswered >= 1;
+            const isCurrent = questionNum === currentQuestion;
 
             return (
-              <div key={stageNum} className="flex items-center flex-shrink-0">
+              <div key={questionNum} className="flex items-center flex-shrink-0">
                 <div
                   className={`h-8 w-8 sm:h-9 sm:w-9 rounded-full flex items-center justify-center font-bold text-xs sm:text-sm transition-all ${
                     isCompleted
@@ -68,9 +55,9 @@ export function QuestionView({
                       : "bg-secondary text-muted-foreground"
                   }`}
                 >
-                  {isCompleted ? "✓" : stageNum}
+                  {isCompleted ? "✓" : questionNum}
                 </div>
-                {i < totalStages - 1 && (
+                {i < totalQuestions - 1 && (
                   <div
                     className={`h-0.5 w-4 sm:w-6 ${
                       isCompleted ? "bg-green-500" : "bg-border"
@@ -81,12 +68,6 @@ export function QuestionView({
             );
           })}
         </div>
-
-        <Badge
-          className={`${difficultyColors[stageDifficulty]} text-xs px-2.5 sm:px-3 py-1 border flex-shrink-0`}
-        >
-          {stageDifficulty}
-        </Badge>
       </div>
 
       {/* Timer and Score Row - stack on very narrow screens */}
@@ -209,10 +190,10 @@ export function QuestionView({
           </p>
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 break-words">
             {isCorrect
-              ? isLastQuestionInStage
+              ? isLastQuestion
                 ? "Tap to see result"
                 : "Tap to continue"
-              : `The correct answer was ${optionLabels[question.correctIndex]}. Tap to ${isLastQuestionInStage ? "see result" : "continue"}`}
+              : `The correct answer was ${optionLabels[question.correctIndex]}. Tap to ${isLastQuestion ? "see result" : "continue"}`}
           </p>
         </button>
       )}

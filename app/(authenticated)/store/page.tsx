@@ -463,10 +463,16 @@ export default function StorePage() {
         {backendError && (
           <div className="bg-red-500/10 border border-red-500/20 rounded-lg px-3 sm:px-4 py-2.5 sm:py-3 flex items-start gap-2.5 sm:gap-3">
             <AlertCircle size={18} className="sm:w-5 sm:h-5 text-red-600 shrink-0 mt-0.5" />
-            <div>
+            <div className="space-y-2">
               <p className="text-xs sm:text-sm font-medium text-red-700 dark:text-red-400">
                 {backendError}
               </p>
+              {/* Show helpful message for Daily plan exhaustion */}
+              {backendError.toLowerCase().includes('daily') && backendError.includes('0 of 1') && (
+                <p className="text-xs text-red-600 dark:text-red-300">
+                  Your Daily plan tokens reset tomorrow. To play now, please wait until your plan expires or contact support.
+                </p>
+              )}
             </div>
           </div>
         )}

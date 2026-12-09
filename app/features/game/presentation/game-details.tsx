@@ -74,15 +74,17 @@ export function GameDetails({ tokenCostPerPlay, onStartGame, onBack }: GameDetai
         </div>
       </div>
 
-      {/* Game Structure Card */}
+      {/* Game Rules */}
       <div className="bg-card border border-border rounded-lg p-4 md:p-5 space-y-3 md:space-y-4">
         <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-          GAME STRUCTURE
+          HOW TO PLAY
         </h2>
         
-        <div className="space-y-1 text-xs sm:text-sm text-muted-foreground">
-          <p>Correct answer → advance to next stage</p>
-          <p>Wrong answer or timeout → attempt ends</p>
+        <div className="space-y-2 text-xs sm:text-sm text-muted-foreground">
+          <p>• Answer correctly to move to the next question</p>
+          <p>• A wrong answer or running out of time ends your attempt</p>
+          <p>• You have {secondsPerQuestion} seconds per question</p>
+          <p>• Earn {pointsPerCorrect} points for each correct answer</p>
         </div>
       </div>
 

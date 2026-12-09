@@ -1,7 +1,7 @@
 "use client";
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, User2, Mail, Phone, Calendar, Coins, Code } from "lucide-react";
+import { ArrowLeft, User2, Mail, Phone, Calendar, Coins } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getUserById, type AdminUserDetail } from "@/lib/api/admin";
 import { AvatarInitials } from "@/components/admin/avatar-initials";
@@ -75,7 +75,14 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
   const displayName = getDisplayName(user);
   
   // Get subscription status from user data
-  const subscriptionStatus = (user as any).subscriptionStatus || (user as any).status || "INACTIVE";
+  // Priority: 1) user.subscriptionStatus, 2) latest subscription status, 3) "INACTIVE"
+  let subscriptionStatus = user.subscriptionStatus || "INACTIVE";
+  
+  // If no subscriptionStatus, check recentSubscriptions array for latest active subscription
+  if (!user.subscriptionStatus && user.recentSubscriptions && user.recentSubscriptions.length > 0) {
+    const latestSub = (user.recentSubscriptions as Subscription[])[0];
+    subscriptionStatus = latestSub?.status || "INACTIVE";
+  }
   
   // Type for subscription data based on API response
   interface Subscription {
@@ -115,7 +122,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
       </div>
 
       {/* Stats Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="bg-card border border-border rounded-xl p-4">
           <div className="flex items-center gap-3 mb-2">
             <div className="h-8 w-8 rounded-lg bg-secondary flex items-center justify-center">
@@ -126,6 +133,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
           <p className="text-[24px] font-semibold text-foreground tabular-nums">{user.tokenBalance.toLocaleString()}</p>
         </div>
 
+        {/* REFERRAL CODE - COMMENTED OUT (might need later)
         <div className="bg-card border border-border rounded-xl p-4">
           <div className="flex items-center gap-3 mb-2">
             <div className="h-8 w-8 rounded-lg bg-secondary flex items-center justify-center">
@@ -135,6 +143,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
           </div>
           <p className="text-[16px] font-semibold text-foreground font-mono">{user.referralCode}</p>
         </div>
+        */}
 
         <div className="bg-card border border-border rounded-xl p-4">
           <div className="flex items-center gap-3 mb-2">

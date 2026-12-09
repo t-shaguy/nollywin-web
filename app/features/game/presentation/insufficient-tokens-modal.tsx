@@ -47,7 +47,7 @@ export function InsufficientTokensModal({
 
         <h2 className="text-xl font-bold mb-2">Insufficient Tokens</h2>
         <p className="text-muted-foreground text-sm mb-6">
-          You need <span className="font-semibold text-foreground">{requiredTokens} tokens</span> to play this stage.
+          You need <span className="font-semibold text-foreground">{requiredTokens} tokens</span> to play the trivia game.
           You currently have <span className="font-semibold text-foreground">{currentTokens} tokens</span>
           {shortfall > 0 && (
             <>

@@ -129,6 +129,7 @@ export interface AdminUserDetail {
   phoneNumber: string;
   referralCode: string;
   tokenBalance: number;
+  subscriptionStatus?: string | null; // "ACTIVE", "EXPIRED", etc. - may not be returned by backend
   joinedAt: string;
   recentSubscriptions: unknown[]; // Array of subscription objects (shape TBD)
   [key: string]: unknown;
@@ -171,53 +172,25 @@ export interface UpdatePackageRequest {
 // Trivia Setup Types (REAL API)
 // ============================================================================
 
-export interface TriviaCategory {
-  id: string;
-  name: string;
-  active: boolean;
-  [key: string]: unknown;
-}
+// ============================================================================
+// TRIVIA PRIZE TYPES - COMMENTED OUT (might need later)
+// ============================================================================
+// Trivia prizes were removed because they depend on stages, which are removed.
+// Keeping code commented for potential future use.
 
-export interface TriviaStage {
-  id: string;
-  name: string;
-  sortOrder: number;
-  active: boolean;
-  difficultyLabel: string | null;
-  [key: string]: unknown;
-}
+// export interface TriviaPrize {
+//   id: string;
+//   stageName: string;
+//   period: "WEEKLY" | "MONTHLY" | string;
+//   description: string;
+//   [key: string]: unknown;
+// }
 
-export interface TriviaPrize {
-  id: string;
-  stageName: string;
-  period: "WEEKLY" | "MONTHLY" | string;
-  description: string;
-  [key: string]: unknown;
-}
-
-export interface CreateCategoryRequest {
-  name: string;
-  active: boolean;
-}
-
-export interface UpdateCategoryRequest {
-  name?: string;
-  active?: boolean;
-}
-
-export interface CreateStageRequest {
-  name: string;
-  sortOrder: number;
-  active: boolean;
-  difficultyLabel?: string;
-}
-
-export interface UpdateStageRequest {
-  name?: string;
-  sortOrder?: number;
-  active?: boolean;
-  difficultyLabel?: string;
-}
+// export interface CreatePrizeRequest {
+//   stageName: string;
+//   period: "WEEKLY" | "MONTHLY" | string;
+//   description: string;
+// }
 
 // ============================================================================
 // Rewards Draws Management Types (REAL API)
@@ -502,80 +475,34 @@ export async function enablePackage(id: string): Promise<MakerCheckerWriteRespon
 // Trivia Setup API Functions (REAL BACKEND)
 // ============================================================================
 
-/**
- * Get all trivia categories
- * GET /api/v1/admin/trivia/categories
- */
-export async function getTriviaCategories(): Promise<TriviaCategory[]> {
-  const response = await adminApiClient<AdminJson>("/api/v1/admin/trivia/categories");
-  if (Array.isArray(response)) {
-    return response as TriviaCategory[];
-  }
-  return [];
-}
+// ============================================================================
+// TRIVIA PRIZE API FUNCTIONS - COMMENTED OUT (might need later)
+// ============================================================================
+// Trivia prizes were removed because they depend on stages, which are removed.
+// Keeping code commented for potential future use.
 
-/**
- * Create a trivia category (MAKER-CHECKER)
- * POST /api/v1/admin/trivia/categories
- */
-export async function createTriviaCategory(data: CreateCategoryRequest): Promise<MakerCheckerWriteResponse> {
-  return adminApiClient<MakerCheckerWriteResponse>("/api/v1/admin/trivia/categories", {
-    method: "POST",
-    body: JSON.stringify(data),
-  });
-}
+// /**
+//  * Get all trivia prizes
+//  * GET /api/v1/admin/trivia/prizes
+//  */
+// export async function getTriviaPrizes(): Promise<TriviaPrize[]> {
+//   const response = await adminApiClient<AdminJson>("/api/v1/admin/trivia/prizes");
+//   if (Array.isArray(response)) {
+//     return response as TriviaPrize[];
+//   }
+//   return [];
+// }
 
-/**
- * Get all trivia stages
- * GET /api/v1/admin/trivia/stages
- */
-export async function getTriviaStages(): Promise<TriviaStage[]> {
-  const response = await adminApiClient<AdminJson>("/api/v1/admin/trivia/stages");
-  if (Array.isArray(response)) {
-    return response as TriviaStage[];
-  }
-  return [];
-}
-
-/**
- * Create a trivia stage (MAKER-CHECKER)
- * POST /api/v1/admin/trivia/stages
- */
-export async function createTriviaStage(data: CreateStageRequest): Promise<MakerCheckerWriteResponse> {
-  return adminApiClient<MakerCheckerWriteResponse>("/api/v1/admin/trivia/stages", {
-    method: "POST",
-    body: JSON.stringify(data),
-  });
-}
-
-/**
- * Get all trivia prizes
- * GET /api/v1/admin/trivia/prizes
- */
-export async function getTriviaPrizes(): Promise<TriviaPrize[]> {
-  const response = await adminApiClient<AdminJson>("/api/v1/admin/trivia/prizes");
-  if (Array.isArray(response)) {
-    return response as TriviaPrize[];
-  }
-  return [];
-}
-
-/**
- * Create a trivia prize (MAKER-CHECKER)
- * POST /api/v1/admin/trivia/prizes
- */
-export interface CreatePrizeRequest {
-  stageName: string;
-  period: "WEEKLY" | "MONTHLY" | string;
-  description: string;
-}
-
-export async function createTriviaPrize(data: CreatePrizeRequest): Promise<MakerCheckerWriteResponse> {
-  return adminApiClient<MakerCheckerWriteResponse>("/api/v1/admin/trivia/prizes", {
-    method: "POST",
-    body: JSON.stringify(data),
-  });
-}
+// /**
+//  * Create a trivia prize (MAKER-CHECKER)
+//  * POST /api/v1/admin/trivia/prizes
+//  */
+// export async function createTriviaPrize(data: CreatePrizeRequest): Promise<MakerCheckerWriteResponse> {
+//   return adminApiClient<MakerCheckerWriteResponse>("/api/v1/admin/trivia/prizes", {
+//     method: "POST",
+//     body: JSON.stringify(data),
+//   });
+// }
 
 /**
  * Create a trivia question (MAKER-CHECKER)
@@ -628,11 +555,9 @@ export interface BulkUploadPreview {
   sheet: string;
   rowsRead: number;
   toCreate: number;
-  byStage: Record<string, number>;
-  category: string;
   duplicatesInFile: number;
   alreadyInSystem: number;
-  skipped: string[];
+  skipped: Array<{ row: number; reason: string } | string>;
 }
 
 export interface BulkUploadSuccessResponse {
