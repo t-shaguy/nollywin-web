@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
@@ -63,8 +63,15 @@ export function TriviaFlow() {
   const [lastAnswerCorrect, setLastAnswerCorrect] = useState(false);
   const [lastCorrectOption, setLastCorrectOption] = useState<"A" | "B" | "C" | "D" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  
+  // In-flight guard to prevent double-clicking start
+  const startingGameRef = useRef(false);
 
   const startGame = async () => {
+    // Guard: prevent concurrent start attempts
+    if (startingGameRef.current) return;
+    
+    startingGameRef.current = true;
     setError(null);
     
     try {
@@ -100,6 +107,8 @@ export function TriviaFlow() {
       
       // Generic error
       setError(apiError.message || "Failed to start game");
+    } finally {
+      startingGameRef.current = false;
     }
   };
 
@@ -248,6 +257,9 @@ export function TriviaFlow() {
   };
 
   const restartGame = () => {
+    // Guard: prevent concurrent restarts
+    if (startingGameRef.current) return;
+    
     setStep("details");
     setAttemptId(null);
     setCurrentQuestion(null);
@@ -290,6 +302,7 @@ export function TriviaFlow() {
         tokenCostPerPlay={tokenCostPerPlay}
         onStartGame={startGame}
         onBack={backToDashboard}
+        isStarting={startingGameRef.current}
       />
     );
   }
@@ -306,6 +319,7 @@ export function TriviaFlow() {
         onBackHome={backToDashboard}
         onPlayAgain={restartGame}
         questionScores={questionScores}
+        isStarting={startingGameRef.current}
       />
     );
   }

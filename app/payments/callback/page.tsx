@@ -1,13 +1,14 @@
 "use client";
-import { useEffect, useState, Suspense } from "react";
+import { useEffect, useState, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, XCircle, Loader2, Clock } from "lucide-react";
+import { CheckCircle2, XCircle, Loader2, Clock, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { clearPaymentStarted } from "@/lib/utils/payment-state";
+import { verifyPayment, type VerifyPaymentResponse } from "@/lib/api/payments";
 import { type PlayerDashboard } from "@/lib/api/auth";
 
-type Status = "verifying" | "confirmed" | "still-pending" | "cancelled";
+type Status = "verifying" | "success" | "failed" | "abandoned" | "pending";
 
 function PaymentCallbackContent() {
   const router = useRouter();
@@ -15,19 +16,33 @@ function PaymentCallbackContent() {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<Status>("verifying");
   const [message, setMessage] = useState("");
-  const [checkCount, setCheckCount] = useState(0);
+  const [verifyError, setVerifyError] = useState(false);
+  
+  // Refs for cleanup
+  const checkTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const checksRemaining = useRef(3);
+
+  // Cleanup timers on unmount
+  useEffect(() => {
+    return () => {
+      if (checkTimerRef.current) {
+        clearTimeout(checkTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
-    const verifyPayment = async () => {
+    const handlePaymentVerification = async () => {
       try {
         // Get payment reference from URL
         const reference = searchParams.get("reference");
         const trxref = searchParams.get("trxref");
+        const cancelled = searchParams.get("cancelled");
         
-        // Check if payment was cancelled (Paystack callback param)
-        if (searchParams.get("cancelled") === "true" || (!reference && !trxref)) {
-          setStatus("cancelled");
-          setMessage("You cancelled the payment. No charge was made.");
+        // Check if payment was cancelled or no reference
+        if (cancelled === "true" || (!reference && !trxref)) {
+          setStatus("abandoned");
+          setMessage("Payment cancelled. No charge was made.");
           clearPaymentStarted();
           return;
         }
@@ -36,64 +51,134 @@ function PaymentCallbackContent() {
         const paymentRef = reference || trxref;
 
         if (!paymentRef) {
-          setStatus("cancelled");
-          setMessage("No payment reference found");
+          setStatus("abandoned");
+          setMessage("No payment reference found.");
           clearPaymentStarted();
           return;
         }
 
-        // Bounded polling: check up to 3 times, 3 seconds apart
-        const MAX_CHECKS = 3;
-        const CHECK_INTERVAL_MS = 3000;
+        // Call verify payment endpoint
+        let verifyResponse: VerifyPaymentResponse;
+        try {
+          verifyResponse = await verifyPayment(paymentRef);
+        } catch (err) {
+          // If verify itself errors (network, 401), show pending state with retry
+          console.error("Payment verification error:", err);
+          setVerifyError(true);
+          setStatus("pending");
+          setMessage("We have not received your payment yet. If you paid, your plan will update shortly. If you did not pay, no charge was made.");
+          return;
+        }
 
-        const checkPaymentStatus = async (attemptNumber: number) => {
-          setCheckCount(attemptNumber);
-
-          // Invalidate and refetch dashboard
+        // Handle payment status from backend
+        const paymentStatus = verifyResponse.status.toUpperCase();
+        
+        if (paymentStatus === "SUCCESS") {
+          // Refresh dashboard to get updated subscription
           await queryClient.invalidateQueries({ queryKey: ["dashboard"] });
           await queryClient.refetchQueries({ queryKey: ["dashboard"] });
-
-          // Get updated dashboard data
-          const dashboard = queryClient.getQueryData<PlayerDashboard>(["dashboard"]);
-
-          // Check if payment cleared
-          if (dashboard && !dashboard.subscriptionPaymentPending && dashboard.hasActiveSubscription) {
-            // Success! Payment confirmed and plan is active
-            setStatus("confirmed");
-            setMessage(`Your ${dashboard.subscription?.packageName || "plan"} is now active!`);
-            clearPaymentStarted();
-            
-            // Invalidate other related queries
-            queryClient.invalidateQueries({ queryKey: ["draws", "active"] });
-            queryClient.invalidateQueries({ queryKey: ["subscriptions"] });
-            return true;
-          }
-
-          // Still pending after max checks
-          if (attemptNumber >= MAX_CHECKS) {
-            setStatus("still-pending");
-            setMessage("Still confirming. We'll update your plan as soon as it's confirmed.");
-            return false;
-          }
-
-          // Schedule next check
-          setTimeout(() => {
-            checkPaymentStatus(attemptNumber + 1);
-          }, CHECK_INTERVAL_MS);
           
-          return false;
-        };
-
-        // Start checking
-        await checkPaymentStatus(1);
-      } catch {
-        setStatus("still-pending");
-        setMessage("We're still confirming your payment. Check back in a few minutes.");
+          setStatus("success");
+          setMessage("Payment Confirmed!");
+          clearPaymentStarted();
+          
+          // Invalidate other related queries
+          queryClient.invalidateQueries({ queryKey: ["draws", "active"] });
+          queryClient.invalidateQueries({ queryKey: ["subscriptions"] });
+          return;
+        }
+        
+        if (paymentStatus === "FAILED") {
+          setStatus("failed");
+          setMessage("Your payment could not be completed. Please try again.");
+          clearPaymentStarted();
+          return;
+        }
+        
+        if (paymentStatus === "ABANDONED") {
+          setStatus("abandoned");
+          setMessage("Payment cancelled. No charge was made.");
+          clearPaymentStarted();
+          return;
+        }
+        
+        if (paymentStatus === "PENDING") {
+          // Start polling: check up to 3 times, 3 seconds apart
+          startPolling(paymentRef);
+          return;
+        }
+        
+        // Unknown status - treat as pending
+        startPolling(paymentRef);
+        
+      } catch (err) {
+        console.error("Payment callback error:", err);
+        setVerifyError(true);
+        setStatus("pending");
+        setMessage("We have not received your payment yet. If you paid, your plan will update shortly. If you did not pay, no charge was made.");
       }
     };
 
-    verifyPayment();
+    const startPolling = (paymentRef: string) => {
+      setStatus("pending");
+      checksRemaining.current = 3;
+      pollPaymentStatus(paymentRef);
+    };
+
+    const pollPaymentStatus = async (paymentRef: string) => {
+      if (checksRemaining.current <= 0) {
+        // Max checks reached
+        setStatus("pending");
+        setMessage("We have not received your payment yet. If you paid, your plan will update shortly. If you did not pay, no charge was made.");
+        return;
+      }
+
+      try {
+        // Check payment status
+        const verifyResponse = await verifyPayment(paymentRef);
+        const paymentStatus = verifyResponse.status.toUpperCase();
+
+        if (paymentStatus === "SUCCESS") {
+          // Payment confirmed
+          await queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+          await queryClient.refetchQueries({ queryKey: ["dashboard"] });
+          
+          setStatus("success");
+          setMessage("Payment Confirmed!");
+          clearPaymentStarted();
+          
+          queryClient.invalidateQueries({ queryKey: ["draws", "active"] });
+          queryClient.invalidateQueries({ queryKey: ["subscriptions"] });
+          return;
+        }
+
+        // Still pending, schedule next check
+        checksRemaining.current -= 1;
+        
+        if (checksRemaining.current > 0) {
+          checkTimerRef.current = setTimeout(() => {
+            pollPaymentStatus(paymentRef);
+          }, 3000);
+        } else {
+          // Max checks reached
+          setStatus("pending");
+          setMessage("We have not received your payment yet. If you paid, your plan will update shortly. If you did not pay, no charge was made.");
+        }
+      } catch (err) {
+        console.error("Polling error:", err);
+        setVerifyError(true);
+        setStatus("pending");
+        setMessage("We have not received your payment yet. If you paid, your plan will update shortly. If you did not pay, no charge was made.");
+      }
+    };
+
+    handlePaymentVerification();
   }, [searchParams, queryClient]);
+
+  const handleRetry = () => {
+    // Reload the page to retry verification
+    window.location.reload();
+  };
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4 bg-background">
@@ -106,19 +191,25 @@ function PaymentCallbackContent() {
             </div>
           )}
 
-          {status === "confirmed" && (
+          {status === "success" && (
             <div className="h-20 w-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
               <CheckCircle2 size={40} className="text-primary" />
             </div>
           )}
 
-          {status === "still-pending" && (
+          {status === "pending" && (
             <div className="h-20 w-20 rounded-full bg-orange-500/10 flex items-center justify-center mx-auto">
               <Clock size={40} className="text-orange-500" />
             </div>
           )}
 
-          {status === "cancelled" && (
+          {status === "failed" && (
+            <div className="h-20 w-20 rounded-full bg-destructive/10 flex items-center justify-center mx-auto">
+              <XCircle size={40} className="text-destructive" />
+            </div>
+          )}
+
+          {status === "abandoned" && (
             <div className="h-20 w-20 rounded-full bg-secondary/50 flex items-center justify-center mx-auto">
               <XCircle size={40} className="text-muted-foreground" />
             </div>
@@ -128,9 +219,10 @@ function PaymentCallbackContent() {
           <div className="space-y-2">
             <h1 className="text-2xl font-bold">
               {status === "verifying" && "Confirming your payment..."}
-              {status === "confirmed" && "Payment Confirmed!"}
-              {status === "still-pending" && "Still Confirming"}
-              {status === "cancelled" && "Payment Cancelled"}
+              {status === "success" && "Payment Confirmed!"}
+              {status === "pending" && "Payment Pending"}
+              {status === "failed" && "Payment Failed"}
+              {status === "abandoned" && "Payment Cancelled"}
             </h1>
 
             {message && (
@@ -139,9 +231,9 @@ function PaymentCallbackContent() {
               </p>
             )}
 
-            {status === "verifying" && checkCount > 0 && (
+            {status === "verifying" && (
               <p className="text-xs text-muted-foreground">
-                Check {checkCount} of 3...
+                Checking your payment...
               </p>
             )}
           </div>
@@ -149,15 +241,41 @@ function PaymentCallbackContent() {
           {/* Action Buttons */}
           {status !== "verifying" && (
             <div className="space-y-3">
-              {status === "confirmed" ? (
+              {status === "success" ? (
                 <Button 
                   onClick={() => router.push("/home")} 
                   className="w-full justify-center"
                 >
                   Go to Home
                 </Button>
-              ) : status === "still-pending" ? (
+              ) : status === "failed" ? (
                 <>
+                  <Button 
+                    onClick={() => router.push("/store")} 
+                    className="w-full justify-center"
+                  >
+                    Try Again
+                  </Button>
+                  <Button 
+                    onClick={() => router.push("/home")} 
+                    variant="outline"
+                    className="w-full justify-center"
+                  >
+                    Go to Home
+                  </Button>
+                </>
+              ) : status === "pending" ? (
+                <>
+                  {verifyError && (
+                    <Button 
+                      onClick={handleRetry} 
+                      variant="outline"
+                      className="w-full justify-center"
+                    >
+                      <RefreshCw size={16} className="mr-2" />
+                      Retry Verification
+                    </Button>
+                  )}
                   <Button 
                     onClick={() => router.push("/store")} 
                     className="w-full justify-center"
@@ -173,7 +291,7 @@ function PaymentCallbackContent() {
                   </Button>
                 </>
               ) : (
-                // Cancelled
+                // Abandoned/Cancelled
                 <>
                   <Button 
                     onClick={() => router.push("/store")} 

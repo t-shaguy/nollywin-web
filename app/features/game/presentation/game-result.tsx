@@ -9,6 +9,7 @@ export function GameResult({
   onBackHome,
   onPlayAgain,
   questionScores, // Array of points earned per question
+  isStarting = false,
 }: {
   correctCount: number;
   total: number;
@@ -16,6 +17,7 @@ export function GameResult({
   onBackHome: () => void;
   onPlayAgain: () => void;
   questionScores?: number[];
+  isStarting?: boolean;
 }) {
   // V37: Dashboard refresh happens in trivia-flow.tsx after game ends
   
@@ -73,9 +75,21 @@ export function GameResult({
       {/* Play Again Button */}
       <Button 
         onClick={onPlayAgain}
-        className="w-full max-w-md bg-brand-gradient text-white hover:opacity-90 text-sm sm:text-base py-3 justify-center font-medium min-h-[48px]"
+        disabled={isStarting}
+        className={`w-full max-w-md text-sm sm:text-base py-3 justify-center font-medium min-h-[48px] ${
+          isStarting
+            ? 'bg-secondary/50 text-muted-foreground cursor-not-allowed'
+            : 'bg-brand-gradient text-white hover:opacity-90'
+        }`}
       >
-        Play Again
+        {isStarting ? (
+          <>
+            <span className="animate-spin mr-2">⏳</span>
+            Starting...
+          </>
+        ) : (
+          'Play Again'
+        )}
       </Button>
     </div>
   );

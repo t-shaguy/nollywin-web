@@ -33,7 +33,7 @@ export function SubscriptionRequiredBanner({
       <div className="flex-1">
         <p className="font-bold text-destructive">Active Subscription Required to Play</p>
         <p className="text-sm text-muted-foreground mt-1">
-          You must purchase a subscription plan before you can access the trivia stages.
+          You must purchase a subscription plan before you can play.
         </p>
         {showCta && (
           <Link href="/store" className="inline-block mt-4">

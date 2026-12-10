@@ -1,8 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, AlertCircle, RefreshCw } from "lucide-react";
-import { getAvailablePackages, type SubscriptionPackage } from "@/lib/api/subscriptions";
+import { ArrowLeft, AlertCircle, RefreshCw, X } from "lucide-react";
+import { getAvailablePackages, type SubscriptionPackage, getMySubscriptions } from "@/lib/api/subscriptions";
 import { usePlayerDashboard } from "@/hooks/use-player-dashboard";
 import { useAuthStore } from "@/store/auth-store";
 import { Button } from "@/components/ui/button";
@@ -48,6 +48,56 @@ export default function StorePage() {
   const [isCheckingStatus, setIsCheckingStatus] = useState(false);
   const [statusCheckCooldown, setStatusCheckCooldown] = useState(false);
   const [statusCheckMessage, setStatusCheckMessage] = useState<string | null>(null);
+  
+  // Welcome card dismissal state
+  const [welcomeDismissed, setWelcomeDismissed] = useState(false);
+  
+  // Check if user is brand new (no subscriptions ever, no games ever)
+  const { data: allSubscriptions = [] } = useQuery({
+    queryKey: ["subscriptions", "me"],
+    queryFn: () => getMySubscriptions(),
+    enabled: !!user, // Only fetch when user is logged in
+  });
+  
+  // Load welcome dismissal from localStorage
+  useEffect(() => {
+    if (!user?.authUserId) return;
+    
+    try {
+      const dismissedUsers = localStorage.getItem("nw_welcome_dismissed");
+      if (dismissedUsers) {
+        const dismissed = JSON.parse(dismissedUsers);
+        if (Array.isArray(dismissed) && dismissed.includes(user.authUserId)) {
+          setWelcomeDismissed(true);
+        }
+      }
+    } catch (err) {
+      console.warn("Failed to read welcome dismissal state:", err);
+    }
+  }, [user?.authUserId]);
+  
+  const handleDismissWelcome = () => {
+    if (!user?.authUserId) return;
+    
+    setWelcomeDismissed(true);
+    
+    try {
+      const dismissedUsers = localStorage.getItem("nw_welcome_dismissed");
+      const dismissed = dismissedUsers ? JSON.parse(dismissedUsers) : [];
+      if (!dismissed.includes(user.authUserId)) {
+        dismissed.push(user.authUserId);
+        localStorage.setItem("nw_welcome_dismissed", JSON.stringify(dismissed));
+      }
+    } catch (err) {
+      console.warn("Failed to save welcome dismissal state:", err);
+    }
+  };
+  
+  // Determine if user is brand new: no subscriptions ever AND no games played
+  const isBrandNewUser = allSubscriptions.length === 0 && (dashboard?.totalPoints ?? 0) === 0;
+  
+  // Show welcome card ONLY for brand new users who haven't dismissed it and haven't purchased yet
+  const showWelcomeCard = isBrandNewUser && !welcomeDismissed && !dashboard?.hasActiveSubscription && !loading;
   
   // Get payment started record
   const paymentStarted = dashboard?.subscriptionPaymentPending ? getPaymentStarted() : null;
@@ -390,10 +440,17 @@ export default function StorePage() {
         <p className="text-muted-foreground text-xs sm:text-sm mt-1">Choose a plan to start playing trivia and earning points.</p>
       </div>
 
-      {/* New user explainer - show when no active subscription */}
-      {!dashboard?.hasActiveSubscription && !loading && (
-        <div className="border border-primary/20 bg-primary/5 rounded-lg p-4 space-y-2">
-          <h3 className="text-sm font-bold">Welcome to NollyWin!</h3>
+      {/* New user explainer - show ONLY for brand new users */}
+      {showWelcomeCard && (
+        <div className="border border-primary/20 bg-primary/5 rounded-lg p-4 space-y-2 relative">
+          <button
+            onClick={handleDismissWelcome}
+            className="absolute top-3 right-3 h-6 w-6 rounded-full bg-primary/10 hover:bg-primary/20 flex items-center justify-center transition-colors"
+            aria-label="Dismiss welcome card"
+          >
+            <X size={14} className="text-primary" />
+          </button>
+          <h3 className="text-sm font-bold pr-8">Welcome to NollyWin!</h3>
           <p className="text-xs text-muted-foreground leading-relaxed">
             Subscribe to a package to unlock trivia games. Answer questions correctly to earn points, climb the leaderboard, and win cash prizes every month. The more you play, the more you earn!
           </p>

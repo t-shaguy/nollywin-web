@@ -9,9 +9,10 @@ interface GameDetailsProps {
   tokenCostPerPlay: number;
   onStartGame: () => void;
   onBack: () => void;
+  isStarting?: boolean;
 }
 
-export function GameDetails({ tokenCostPerPlay, onStartGame, onBack }: GameDetailsProps) {
+export function GameDetails({ tokenCostPerPlay, onStartGame, onBack, isStarting = false }: GameDetailsProps) {
   const [settings, setSettings] = useState<GameSettings | null>(null);
   
   // Get dashboard data from unified hook
@@ -91,14 +92,21 @@ export function GameDetails({ tokenCostPerPlay, onStartGame, onBack }: GameDetai
       {/* Start Game Button */}
       <Button
         onClick={onStartGame}
-        disabled={!canPlay}
+        disabled={!canPlay || isStarting}
         className={`w-full justify-center text-sm sm:text-base font-medium py-3 sm:py-3.5 min-h-[48px] ${
-          canPlay
+          canPlay && !isStarting
             ? 'bg-brand-gradient text-white hover:opacity-90'
             : 'bg-secondary/50 text-muted-foreground cursor-not-allowed'
         }`}
       >
-        Start Game · {tokenCostPerPlay} {tokenCostPerPlay === 1 ? 'Token' : 'Tokens'}
+        {isStarting ? (
+          <>
+            <span className="animate-spin mr-2">⏳</span>
+            Starting...
+          </>
+        ) : (
+          <>Start Game · {tokenCostPerPlay} {tokenCostPerPlay === 1 ? 'Token' : 'Tokens'}</>
+        )}
       </Button>
 
       {!canPlay && (
