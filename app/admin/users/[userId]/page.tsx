@@ -7,6 +7,9 @@ import { getUserById, type AdminUserDetail } from "@/lib/api/admin";
 import { AvatarInitials } from "@/components/admin/avatar-initials";
 import { Icon } from "@/components/admin/icon";
 import { formatDate } from "@/lib/utils/format";
+import { formatDateWAT } from "@/lib/utils/wat-date-format";
+import { deriveSubscriptionStatus, getDisplayStatus } from "@/lib/utils/subscription-status";
+import { CopyButton } from "@/components/ui/copy-button";
 
 export default function UserDetailPage({ params }: { params: Promise<{ userId: string }> }) {
   const { userId } = use(params);
@@ -20,6 +23,18 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
         setLoading(true);
         setError(null);
         const userData = await getUserById(userId);
+        
+        // LOG THE REAL API RESPONSE FOR DOCUMENTATION
+        console.log("=== GET /api/v1/admin/users/{userId} RESPONSE ===");
+        console.log("Full response:", JSON.stringify(userData, null, 2));
+        console.log("subscriptionStatus field:", userData.subscriptionStatus);
+        console.log("recentSubscriptions:", userData.recentSubscriptions);
+        if (userData.recentSubscriptions && userData.recentSubscriptions.length > 0) {
+          console.log("First subscription fields:", Object.keys(userData.recentSubscriptions[0] as object));
+          console.log("First subscription data:", JSON.stringify(userData.recentSubscriptions[0], null, 2));
+        }
+        console.log("================================================");
+        
         setUser(userData);
       } catch (err) {
         console.error("Error loading user:", err);
@@ -74,15 +89,11 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
 
   const displayName = getDisplayName(user);
   
-  // Get subscription status from user data
-  // Priority: 1) user.subscriptionStatus, 2) latest subscription status, 3) "INACTIVE"
-  let subscriptionStatus = user.subscriptionStatus || "INACTIVE";
-  
-  // If no subscriptionStatus, check recentSubscriptions array for latest active subscription
-  if (!user.subscriptionStatus && user.recentSubscriptions && user.recentSubscriptions.length > 0) {
-    const latestSub = (user.recentSubscriptions as Subscription[])[0];
-    subscriptionStatus = latestSub?.status || "INACTIVE";
-  }
+  // Derive subscription status
+  // If backend provides it, use it. Otherwise derive from recentSubscriptions.
+  const subscriptionStatus = user.subscriptionStatus 
+    ? user.subscriptionStatus 
+    : deriveSubscriptionStatus(user.recentSubscriptions);
   
   // Type for subscription data based on API response
   interface Subscription {
@@ -94,8 +105,29 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
     startsAt?: string;
     expiresAt?: string;
     createdAt?: string;
+    tokensGranted?: number;
+    tokensUsed?: number;
+    tokensRemaining?: number;
+    attemptsIncluded?: number;
+    attemptsUsed?: number;
+    attemptsRemaining?: number;
     [key: string]: unknown;
   }
+
+  // Sort subscriptions by start date (newest first)
+  const sortedSubscriptions = user.recentSubscriptions 
+    ? [...(user.recentSubscriptions as Subscription[])].sort((a, b) => {
+        const dateA = a.startsAt ? new Date(a.startsAt).getTime() : 0;
+        const dateB = b.startsAt ? new Date(b.startsAt).getTime() : 0;
+        return dateB - dateA; // Newest first
+      })
+    : [];
+
+  // Show more state for subscriptions
+  const [showAllSubscriptions, setShowAllSubscriptions] = useState(false);
+  const displayedSubscriptions = showAllSubscriptions 
+    ? sortedSubscriptions 
+    : sortedSubscriptions.slice(0, 5);
 
   return (
     <div className="space-y-6">
@@ -150,13 +182,13 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
             <div className="h-8 w-8 rounded-lg bg-secondary flex items-center justify-center">
               <Icon icon={User2} className="text-muted-foreground" />
             </div>
-            <p className="text-[14px] font-semibold text-foreground">Status</p>
+            <p className="text-[14px] font-semibold text-foreground">Subscription</p>
           </div>
           <div className="flex items-center gap-2">
             <div className={`h-1.5 w-1.5 rounded-full ${
-              subscriptionStatus === "ACTIVE" 
+              subscriptionStatus === "Active" || subscriptionStatus === "ACTIVE"
                 ? "bg-green-500" 
-                : subscriptionStatus === "EXPIRED" 
+                : subscriptionStatus === "Expired" || subscriptionStatus === "EXPIRED"
                 ? "bg-yellow-500"
                 : "bg-gray-400"
             }`} />
@@ -230,73 +262,127 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
       {/* Recent Subscriptions */}
       <div className="bg-card border border-border rounded-xl p-4">
         <h2 className="text-[14px] font-semibold text-foreground mb-4">Recent Subscriptions</h2>
-        {user.recentSubscriptions && user.recentSubscriptions.length > 0 ? (
-          <div className="space-y-4">
-            {(user.recentSubscriptions as Subscription[]).slice(0, 5).map((sub, idx) => {
-              const startsAt = sub.startsAt ? new Date(sub.startsAt) : null;
-              const expiresAt = sub.expiresAt ? new Date(sub.expiresAt) : null;
-              const createdAt = sub.createdAt ? new Date(sub.createdAt) : null;
-              
-              return (
-                <div key={sub.id || idx} className="p-5 bg-secondary/40 rounded-lg border border-border">
-                  <div className="flex items-start justify-between mb-5">
-                    <div>
-                      <p className="text-[15px] font-semibold text-foreground">{sub.packageName || "Unknown Package"}</p>
+        {sortedSubscriptions.length > 0 ? (
+          <>
+            <div className="space-y-4">
+              {displayedSubscriptions.map((sub, idx) => {
+                const startsAt = sub.startsAt ? new Date(sub.startsAt) : null;
+                const expiresAt = sub.expiresAt ? new Date(sub.expiresAt) : null;
+                const createdAt = sub.createdAt ? new Date(sub.createdAt) : null;
+                
+                // Get display status (override "ACTIVE" to "Expired" if past expiry)
+                const displayStatus = getDisplayStatus(sub.status, sub.expiresAt);
+                
+                // Check if we have token/attempt data
+                const hasTokenData = sub.tokensGranted !== undefined || sub.attemptsIncluded !== undefined;
+                
+                return (
+                  <div key={sub.id || idx} className="p-5 bg-secondary/40 rounded-lg border border-border">
+                    <div className="flex items-start justify-between mb-5">
+                      <div>
+                        <p className="text-[15px] font-semibold text-foreground">{sub.packageName || "Unknown Package"}</p>
+                      </div>
+                      {displayStatus && (
+                        <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-background border border-border">
+                          <div className={`h-1.5 w-1.5 rounded-full ${
+                            displayStatus === "ACTIVE" 
+                              ? "bg-green-500" 
+                              : displayStatus === "Expired" || displayStatus === "EXPIRED"
+                              ? "bg-yellow-500"
+                              : "bg-gray-400"
+                          }`} />
+                          <span className="text-[12px] font-medium text-foreground">{displayStatus}</span>
+                        </div>
+                      )}
                     </div>
-                    {sub.status && (
-                      <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-background border border-border">
-                        <div className={`h-1.5 w-1.5 rounded-full ${
-                          sub.status === "ACTIVE" 
-                            ? "bg-green-500" 
-                            : sub.status === "EXPIRED" 
-                            ? "bg-yellow-500"
-                            : "bg-gray-400"
-                        }`} />
-                        <span className="text-[12px] font-medium text-foreground">{sub.status}</span>
-                      </div>
-                    )}
+                    
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                      {startsAt && (
+                        <div>
+                          <p className="text-[12px] font-medium text-muted-foreground uppercase tracking-wide mb-2">Started</p>
+                          <p className="text-[13px] font-medium text-foreground">{formatDateWAT(sub.startsAt!)}</p>
+                        </div>
+                      )}
+                      {expiresAt && (
+                        <div>
+                          <p className="text-[12px] font-medium text-muted-foreground uppercase tracking-wide mb-2">Expires</p>
+                          <p className="text-[13px] font-medium text-foreground">{formatDateWAT(sub.expiresAt!)}</p>
+                        </div>
+                      )}
+                      {createdAt && !startsAt && (
+                        <div>
+                          <p className="text-[12px] font-medium text-muted-foreground uppercase tracking-wide mb-2">Created</p>
+                          <p className="text-[13px] font-medium text-foreground">{formatDateWAT(sub.createdAt!)}</p>
+                        </div>
+                      )}
+                      
+                      {/* Token/Attempt Data - only show if API provides it */}
+                      {hasTokenData && (
+                        <>
+                          {sub.tokensGranted !== undefined && (
+                            <div>
+                              <p className="text-[12px] font-medium text-muted-foreground uppercase tracking-wide mb-2">Tokens</p>
+                              <p className="text-[13px] font-medium text-foreground">
+                                {sub.tokensUsed || 0} / {sub.tokensGranted} used
+                                {sub.tokensRemaining !== undefined && ` (${sub.tokensRemaining} left)`}
+                              </p>
+                            </div>
+                          )}
+                          {sub.attemptsIncluded !== undefined && (
+                            <div>
+                              <p className="text-[12px] font-medium text-muted-foreground uppercase tracking-wide mb-2">Attempts</p>
+                              <p className="text-[13px] font-medium text-foreground">
+                                {sub.attemptsUsed || 0} / {sub.attemptsIncluded} used
+                                {sub.attemptsRemaining !== undefined && ` (${sub.attemptsRemaining} left)`}
+                              </p>
+                            </div>
+                          )}
+                        </>
+                      )}
+                      
+                      {sub.paymentReference && (
+                        <div className="sm:col-span-2">
+                          <div className="flex items-center justify-between mb-2">
+                            <p className="text-[12px] font-medium text-muted-foreground uppercase tracking-wide">Payment Reference</p>
+                            <CopyButton text={sub.paymentReference} label="Copy reference" />
+                          </div>
+                          <code className="text-[12px] text-foreground font-mono bg-background px-2.5 py-1.5 rounded break-all inline-block">
+                            {sub.paymentReference}
+                          </code>
+                        </div>
+                      )}
+                      {sub.packageId && (
+                        <div className="sm:col-span-2">
+                          <div className="flex items-center justify-between mb-2">
+                            <p className="text-[12px] font-medium text-muted-foreground uppercase tracking-wide">Package ID</p>
+                            <CopyButton text={String(sub.packageId)} label="Copy package ID" />
+                          </div>
+                          <code className="text-[12px] text-foreground font-mono bg-background px-2.5 py-1.5 rounded break-all inline-block">
+                            {String(sub.packageId)}
+                          </code>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    {startsAt && (
-                      <div>
-                        <p className="text-[12px] font-medium text-muted-foreground uppercase tracking-wide mb-2">Started</p>
-                        <p className="text-[13px] font-medium text-foreground">{formatDate(sub.startsAt!)}</p>
-                      </div>
-                    )}
-                    {expiresAt && (
-                      <div>
-                        <p className="text-[12px] font-medium text-muted-foreground uppercase tracking-wide mb-2">Expires</p>
-                        <p className="text-[13px] font-medium text-foreground">{formatDate(sub.expiresAt!)}</p>
-                      </div>
-                    )}
-                    {createdAt && !startsAt && (
-                      <div>
-                        <p className="text-[12px] font-medium text-muted-foreground uppercase tracking-wide mb-2">Created</p>
-                        <p className="text-[13px] font-medium text-foreground">{formatDate(sub.createdAt!)}</p>
-                      </div>
-                    )}
-                    {sub.paymentReference && (
-                      <div className="sm:col-span-2">
-                        <p className="text-[12px] font-medium text-muted-foreground uppercase tracking-wide mb-2">Payment Reference</p>
-                        <code className="text-[12px] text-foreground font-mono bg-background px-2.5 py-1.5 rounded break-all inline-block">
-                          {sub.paymentReference}
-                        </code>
-                      </div>
-                    )}
-                    {sub.packageId && (
-                      <div className="sm:col-span-2">
-                        <p className="text-[12px] font-medium text-muted-foreground uppercase tracking-wide mb-2">Package ID</p>
-                        <code className="text-[12px] text-foreground font-mono bg-background px-2.5 py-1.5 rounded break-all inline-block">
-                          {String(sub.packageId)}
-                        </code>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+            
+            {/* Show More Button */}
+            {sortedSubscriptions.length > 5 && (
+              <div className="mt-4 text-center">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowAllSubscriptions(!showAllSubscriptions)}
+                >
+                  {showAllSubscriptions 
+                    ? "Show Less" 
+                    : `Show More (${sortedSubscriptions.length - 5} more)`}
+                </Button>
+              </div>
+            )}
+          </>
         ) : (
           <p className="text-muted-foreground text-[13px] py-4 text-center">No recent subscriptions</p>
         )}

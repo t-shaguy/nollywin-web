@@ -3,9 +3,12 @@ import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
+import { ArrowLeft, Coins } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { GameDetails } from "./game-details";
 import { QuestionView } from "./question-view";
 import { GameResult } from "./game-result";
+import { SubscriptionRequiredBanner } from "@/components/ui/subscription-banner";
 import * as gameApi from "@/lib/api/game";
 import { usePlayerDashboard } from "@/hooks/use-player-dashboard";
 import type { ApiError } from "@/lib/api/client";
@@ -297,6 +300,53 @@ export function TriviaFlow() {
   }
 
   if (step === "details") {
+    // Apply subscription gate ONLY on the details step (before game starts)
+    const hasActiveSubscription = dashboard?.hasActiveSubscription ?? false;
+    const paymentPending = dashboard?.subscriptionPaymentPending ?? false;
+    const canPlay = dashboard?.canPlay ?? false;
+    const tokensLeft = dashboard?.tokensLeft ?? null;
+    
+    // Show banner if no active subscription or payment is pending
+    if (!hasActiveSubscription || paymentPending) {
+      return <SubscriptionRequiredBanner showCta paymentPending={paymentPending} />;
+    }
+    
+    // Show insufficient tokens state if canPlay is false but has subscription
+    if (!canPlay && tokensLeft === 0) {
+      return (
+        <div className="max-w-2xl mx-auto px-4 py-6 md:py-10 space-y-5 md:space-y-6">
+          <div className="flex items-center gap-3 md:gap-4">
+            <button
+              onClick={backToDashboard}
+              className="min-h-[44px] min-w-[44px] h-11 w-11 rounded-full bg-secondary flex items-center justify-center hover:bg-secondary/80 transition-colors flex-shrink-0"
+              aria-label="Go back"
+            >
+              <ArrowLeft size={20} />
+            </button>
+            <h1 className="text-lg sm:text-xl font-bold">Game Details</h1>
+          </div>
+          
+          <div className="bg-card border border-border rounded-lg p-6 text-center space-y-4">
+            <div className="h-16 w-16 rounded-full bg-destructive/10 flex items-center justify-center mx-auto">
+              <Coins size={32} className="text-destructive" />
+            </div>
+            <div>
+              <h3 className="text-lg font-bold">No Tokens Left</h3>
+              <p className="text-sm text-muted-foreground mt-2">
+                You've used all your tokens for this period. Visit Packages to get more tokens or wait for your tokens to reset.
+              </p>
+            </div>
+            <Button
+              onClick={() => router.push("/store")}
+              className="w-full bg-brand-gradient text-white hover:opacity-90"
+            >
+              View Packages
+            </Button>
+          </div>
+        </div>
+      );
+    }
+    
     return (
       <GameDetails
         tokenCostPerPlay={tokenCostPerPlay}

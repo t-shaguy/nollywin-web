@@ -44,6 +44,17 @@ export default function UsersPage() {
         setLoading(true);
         setError(null);
         const response = await getUsers(currentPage, pageSize);
+        
+        // LOG THE REAL API RESPONSE FOR DOCUMENTATION  
+        if (currentPage === 0 && response.entries.length > 0) {
+          console.log("=== GET /api/v1/admin/users RESPONSE ===");
+          console.log("First user fields:", Object.keys(response.entries[0]));
+          console.log("First user data:", JSON.stringify(response.entries[0], null, 2));
+          console.log("subscriptionStatus field:", response.entries[0].subscriptionStatus);
+          console.log("packageName field:", response.entries[0].packageName);
+          console.log("================================================");
+        }
+        
         setUsers(response.entries);
         setTotalUsers(response.total);
         setTotalPages(Math.ceil(response.total / pageSize));
