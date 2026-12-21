@@ -48,6 +48,7 @@ export default function StorePage() {
   const [isCheckingStatus, setIsCheckingStatus] = useState(false);
   const [statusCheckCooldown, setStatusCheckCooldown] = useState(false);
   const [statusCheckMessage, setStatusCheckMessage] = useState<string | null>(null);
+  const [purchaseInProgressError, setPurchaseInProgressError] = useState(false);
   
   // Welcome card dismissal state
   const [welcomeDismissed, setWelcomeDismissed] = useState(false);
@@ -174,22 +175,40 @@ export default function StorePage() {
   };
 
   const handleStartNewPayment = () => {
-    // Show confirm dialog
-    setShowConfirmDialog(true);
-    setConfirmDialogMessage("");
+    // Scroll to plan cards and return to browse view so player can select a plan
+    setView("browse");
+    setSelected(null);
+    
+    // Scroll to packages section
+    const packagesSection = document.querySelector('[data-packages-section]');
+    if (packagesSection) {
+      packagesSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
   const handleConfirmPayAgain = async () => {
-    await proceedWithPayment();
+    await proceedWithPayment(true); // fromDialog = true
   };
 
-  const proceedWithPayment = async () => {
-    if (!selected) return;
+  const proceedWithPayment = async (fromDialog: boolean = false) => {
+    // Check if a plan is selected
+    if (!selected) {
+      const errorMsg = "Choose a plan first";
+      if (fromDialog) {
+        setConfirmDialogMessage(errorMsg);
+      } else {
+        setBackendError(errorMsg);
+      }
+      return;
+    }
     
     setIsProcessing(true);
     setBackendError(null);
     setConfirmDialogMessage("");
-    setShowConfirmDialog(false);
+    // Keep dialog open if called from dialog, close otherwise
+    if (!fromDialog) {
+      setShowConfirmDialog(false);
+    }
     
     try {
       // Save payment-started record before redirecting
@@ -222,16 +241,30 @@ export default function StorePage() {
       }
       
       throw new Error("No authorization URL received from server");
-    } catch (error: unknown) {
-      // Handle backend rejection (4xx response)
-      const errorMessage = (error as Error).message || "Payment failed. Please try again.";
+    } catch (error: any) {
+      // Handle backend rejection - use local variable to avoid stale closure
+      const status = error?.status ?? 500;
+      let errorMessage = error?.message || "Payment failed. Please try again.";
       
-      // If showing confirm dialog, update its message
-      if (showConfirmDialog) {
-        setConfirmDialogMessage(errorMessage);
+      // For 409 "already in progress", append helpful context
+      if (status === 409 && errorMessage.includes("already in progress")) {
+        errorMessage = errorMessage + "\n\nA checkout you started a few minutes ago is still unpaid. Finish it or try again in about 10 minutes.";
+        setPurchaseInProgressError(true);
+      }
+      
+      // For 4xx/409 errors, stay on checkout view and show error
+      if (status >= 400 && status < 500) {
+        if (fromDialog) {
+          // Show error inside dialog
+          setConfirmDialogMessage(errorMessage);
+        } else {
+          // Show error in checkout view
+          setBackendError(errorMessage);
+          // Stay on checkout view, keep selected plan
+        }
       } else {
+        // For 5xx or other errors, return to browse
         setBackendError(errorMessage);
-        // Return to browse view
         setView("browse");
         setSelected(null);
       }
@@ -244,7 +277,10 @@ export default function StorePage() {
   };
   
   const handleConfirmPayment = async () => {
-    if (!selected) return;
+    if (!selected) {
+      setBackendError("Choose a plan first");
+      return;
+    }
     
     // If payment is pending, show confirm dialog
     if (dashboard?.subscriptionPaymentPending) {
@@ -254,7 +290,7 @@ export default function StorePage() {
     }
     
     // Proceed with payment
-    await proceedWithPayment();
+    await proceedWithPayment(false);
   };
 
   // ---- CHECKOUT VIEW ----
@@ -286,6 +322,16 @@ export default function StorePage() {
             <span className="text-lg font-bold whitespace-nowrap text-[var(--color-brand)]">₦{price.toLocaleString()}</span>
           </div>
         </div>
+
+        {/* Backend error in checkout view */}
+        {backendError && (
+          <div className="bg-red-500/10 border border-red-500/20 rounded-lg px-3 sm:px-4 py-2.5 sm:py-3 flex items-start gap-2.5 sm:gap-3">
+            <AlertCircle size={18} className="sm:w-5 sm:h-5 text-red-600 shrink-0 mt-0.5" />
+            <p className="text-xs sm:text-sm font-medium text-red-700 dark:text-red-400 whitespace-pre-line">
+              {backendError}
+            </p>
+          </div>
+        )}
 
         {/* Payment Method */}
         <div className="space-y-2">
@@ -467,12 +513,14 @@ export default function StorePage() {
 
       {!loading && (
         <>
-        {/* Payment pending card (Paystack payments) */}
-        {dashboard?.subscriptionPaymentPending && (
+        {/* Payment pending card (Paystack payments) - only show when no active subscription */}
+        {dashboard?.subscriptionPaymentPending && !dashboard?.hasActiveSubscription && (
           <div className="border border-orange-500/20 bg-orange-500/10 rounded-lg p-4 space-y-3">
             <h3 className="text-sm font-bold">Payment pending</h3>
             <p className="text-xs text-muted-foreground">
-              {paymentStarted
+              {purchaseInProgressError
+                ? "A checkout you started is still unpaid. If you did not pay, you can start a new payment in a few minutes."
+                : paymentStarted
                 ? `You started a payment for ${paymentStarted.packageName} ${formatTimeAgo(paymentStarted.startedAt)}. If you've paid, it can take a few minutes to confirm. If you cancelled, you can start a new payment.`
                 : "You have a payment that is still being confirmed. If you've paid, it can take a few minutes to confirm. If you cancelled, you can start a new payment."}
             </p>
@@ -550,7 +598,7 @@ export default function StorePage() {
         )}
 
         {/* Subscription Plans Section */}
-        <div>
+        <div data-packages-section>
           <h2 className="text-[10px] sm:text-xs font-bold mb-4 uppercase tracking-wider text-muted-foreground">Subscription Plans</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {activePackages.map((plan) => {
@@ -660,8 +708,10 @@ export default function StorePage() {
       <ConfirmDialog
         open={showConfirmDialog}
         onClose={() => {
-          setShowConfirmDialog(false);
-          setConfirmDialogMessage("");
+          if (!isProcessing) {
+            setShowConfirmDialog(false);
+            setConfirmDialogMessage("");
+          }
         }}
         title="Payment already pending"
         message={
@@ -671,7 +721,11 @@ export default function StorePage() {
         confirmText="Pay again anyway"
         cancelText="Check status"
         onConfirm={handleConfirmPayAgain}
-        onCancel={handleCheckStatus}
+        onCancel={() => {
+          if (!isProcessing) {
+            handleCheckStatus();
+          }
+        }}
         loading={isProcessing}
       />
     </>

@@ -217,7 +217,7 @@ describe("Last Token Game Not Destroyed", () => {
     });
 
     // Click Continue to Question 2
-    const continueButton1 = await screen.findByRole("button");
+    const continueButton1 = await screen.findByText(/Tap to continue/i);
     fireEvent.click(continueButton1);
 
     // Question 2 should appear (game continues despite tokensLeft=0)
@@ -234,7 +234,7 @@ describe("Last Token Game Not Destroyed", () => {
     });
 
     // Click Continue to Question 3
-    const continueButton2 = await screen.findByRole("button");
+    const continueButton2 = await screen.findByText(/Tap to continue/i);
     fireEvent.click(continueButton2);
 
     // Question 3 should appear
@@ -251,7 +251,7 @@ describe("Last Token Game Not Destroyed", () => {
     });
 
     // Click to see results
-    const seeResultButton = await screen.findByRole("button");
+    const seeResultButton = await screen.findByText(/Tap to see result/i);
     fireEvent.click(seeResultButton);
 
     // Result screen should appear

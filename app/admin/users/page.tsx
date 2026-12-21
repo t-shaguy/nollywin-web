@@ -36,6 +36,9 @@ export default function UsersPage() {
   const [currentPage, setCurrentPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [totalUsers, setTotalUsers] = useState(0);
+  const [activeUsers, setActiveUsers] = useState(0);
+  const [totalTokensSum, setTotalTokensSum] = useState(0);
+  const [unlimitedUsers, setUnlimitedUsers] = useState(0);
   const pageSize = 50;
 
   useEffect(() => {
@@ -58,6 +61,13 @@ export default function UsersPage() {
         setUsers(response.entries);
         setTotalUsers(response.total);
         setTotalPages(Math.ceil(response.total / pageSize));
+        
+        // Set totals from backend
+        if (response.totals) {
+          setActiveUsers(response.totals.activeUsers);
+          setTotalTokensSum(response.totals.totalTokens);
+          setUnlimitedUsers(response.totals.unlimitedUsers);
+        }
       } catch (err) {
         console.error("Error loading users:", err);
         setError(err instanceof Error ? err.message : "Failed to load users");
@@ -69,10 +79,6 @@ export default function UsersPage() {
     loadUsers();
   }, [currentPage]);
 
-  // Calculate stats
-  const activeSubscriptions = users.filter(u => u.subscriptionStatus === "ACTIVE").length;
-  const totalTokens = users.reduce((sum, u) => sum + u.tokenBalance, 0);
-
   // Client-side filtering
   const filteredUsers = users.filter((user) => {
     const displayName = user.alias || user.firstName || user.lastName || user.email || user.phoneNumber || "—";
@@ -82,8 +88,7 @@ export default function UsersPage() {
       (user.phoneNumber && user.phoneNumber.includes(searchTerm)) ||
       user.authUserId.includes(searchTerm);
     
-    const displayPlan = user.packageName || user.plan;
-    const matchesPlan = planFilter === "all" || displayPlan === planFilter;
+    const matchesPlan = planFilter === "all" || user.packageName === planFilter || (!user.packageName && planFilter === "FREE");
     
     const matchesStatus = statusFilter === "all" || user.subscriptionStatus === statusFilter;
     
@@ -178,9 +183,9 @@ export default function UsersPage() {
             <div className="h-8 w-8 rounded-lg bg-secondary flex items-center justify-center">
               <Icon icon={CreditCard} className="text-muted-foreground" />
             </div>
-            <p className="text-[14px] font-semibold text-foreground">Active Subscriptions</p>
+            <p className="text-[14px] font-semibold text-foreground">Active Players</p>
           </div>
-          <p className="text-[24px] font-semibold text-foreground">{activeSubscriptions.toLocaleString()}</p>
+          <p className="text-[24px] font-semibold text-foreground">{activeUsers.toLocaleString()}</p>
         </div>
 
         <div className="bg-card border border-border rounded-xl p-4">
@@ -190,7 +195,10 @@ export default function UsersPage() {
             </div>
             <p className="text-[14px] font-semibold text-foreground">Total Tokens</p>
           </div>
-          <p className="text-[24px] font-semibold text-foreground">{totalTokens.toLocaleString()}</p>
+          <p className="text-[24px] font-semibold text-foreground">{totalTokensSum.toLocaleString()}</p>
+          {unlimitedUsers > 0 && (
+            <p className="text-[11px] text-muted-foreground mt-1">Unlimited: {unlimitedUsers}</p>
+          )}
         </div>
       </div>
 
@@ -250,6 +258,7 @@ export default function UsersPage() {
             <DataTableHead>User</DataTableHead>
             <DataTableHead>Plan</DataTableHead>
             <DataTableHead>Tokens</DataTableHead>
+            <DataTableHead>Points</DataTableHead>
             <DataTableHead>Joined</DataTableHead>
             <DataTableHead>Status</DataTableHead>
             <DataTableHead>Actions</DataTableHead>
@@ -274,6 +283,7 @@ export default function UsersPage() {
                 </span>
               </DataTableCell>
               <DataTableCell>{user.tokenBalance.toLocaleString()}</DataTableCell>
+              <DataTableCell>{user.totalPoints.toLocaleString()}</DataTableCell>
               <DataTableCell className="text-muted-foreground">{formatDate(user.joinedAt)}</DataTableCell>
               <DataTableCell>
                 {user.subscriptionStatus ? (

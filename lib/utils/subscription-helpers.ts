@@ -16,7 +16,7 @@ export interface CanBuyPlanResult {
  * Rules (backend/product decision):
  * - One active plan at a time
  * - Can buy when: no plan, plan expired, or plan used up (tokensLeft === 0)
- * - Payment pending: Allow UI, but show confirm dialog before proceeding
+ * - Payment pending does NOT block purchase (user can try again)
  * - Cannot buy when: active plan with plays left (tokensLeft > 0 or null)
  * 
  * Source of truth: dashboard (NOT /subscriptions/me which mislabels expired plans)
@@ -24,15 +24,6 @@ export interface CanBuyPlanResult {
 export function canBuyPlan(dashboard: PlayerDashboard | undefined | null): CanBuyPlanResult {
   if (!dashboard) {
     return { allowed: true }; // No dashboard data yet, allow UI to show
-  }
-
-  // Payment pending - ALLOW (show confirm dialog instead of hard-blocking)
-  // This prevents users who closed Paystack from being stuck
-  if (dashboard.subscriptionPaymentPending) {
-    return {
-      allowed: true, // Changed from false to true
-      reason: undefined, // No reason needed since we allow it
-    };
   }
 
   // Active plan exists

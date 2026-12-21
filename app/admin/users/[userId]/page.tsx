@@ -13,9 +13,12 @@ import { CopyButton } from "@/components/ui/copy-button";
 
 export default function UserDetailPage({ params }: { params: Promise<{ userId: string }> }) {
   const { userId } = use(params);
+  
+  // ALL HOOKS MUST BE AT THE TOP - BEFORE ANY EARLY RETURNS
   const [user, setUser] = useState<AdminUserDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showAllSubscriptions, setShowAllSubscriptions] = useState(false);
 
   useEffect(() => {
     async function loadUser() {
@@ -47,7 +50,40 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
     loadUser();
   }, [userId]);
 
-  // Get display name
+  // Type for subscription data based on API response
+  interface Subscription {
+    id?: string;
+    packageId?: string;
+    packageName?: string;
+    status?: string;
+    paymentReference?: string;
+    startsAt?: string;
+    expiresAt?: string;
+    resetsAt?: string;
+    createdAt?: string;
+    tokensGranted?: number;
+    tokensUsed?: number;
+    tokensRemaining?: number;
+    attemptsIncluded?: number;
+    attemptsUsed?: number;
+    attemptsRemaining?: number;
+    [key: string]: unknown;
+  }
+
+  // Compute sortedSubscriptions safely - works even when user is null
+  const sortedSubscriptions = (user?.recentSubscriptions ?? []) as Subscription[];
+  const sortedSubs = [...sortedSubscriptions].sort((a, b) => {
+    const dateA = a.startsAt ? new Date(a.startsAt).getTime() : 0;
+    const dateB = b.startsAt ? new Date(b.startsAt).getTime() : 0;
+    return dateB - dateA; // Newest first
+  });
+
+  // Compute displayed subscriptions - works even when user is null
+  const displayedSubscriptions = showAllSubscriptions 
+    ? sortedSubs 
+    : sortedSubs.slice(0, 5);
+
+  // Helper function (not a hook, so safe anywhere)
   const getDisplayName = (user: AdminUserDetail) => {
     if (user.alias) return user.alias;
     const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ");
@@ -55,6 +91,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
     return user.email || user.phoneNumber || "Unknown User";
   };
 
+  // EARLY RETURNS AFTER ALL HOOKS
   if (loading) {
     return (
       <div className="space-y-6">
@@ -87,47 +124,13 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
     );
   }
 
+  // Data-dependent computations (safe after early returns)
   const displayName = getDisplayName(user);
   
   // Derive subscription status
-  // If backend provides it, use it. Otherwise derive from recentSubscriptions.
   const subscriptionStatus = user.subscriptionStatus 
     ? user.subscriptionStatus 
     : deriveSubscriptionStatus(user.recentSubscriptions);
-  
-  // Type for subscription data based on API response
-  interface Subscription {
-    id?: string;
-    packageId?: string;
-    packageName?: string;
-    status?: string;
-    paymentReference?: string;
-    startsAt?: string;
-    expiresAt?: string;
-    createdAt?: string;
-    tokensGranted?: number;
-    tokensUsed?: number;
-    tokensRemaining?: number;
-    attemptsIncluded?: number;
-    attemptsUsed?: number;
-    attemptsRemaining?: number;
-    [key: string]: unknown;
-  }
-
-  // Sort subscriptions by start date (newest first)
-  const sortedSubscriptions = user.recentSubscriptions 
-    ? [...(user.recentSubscriptions as Subscription[])].sort((a, b) => {
-        const dateA = a.startsAt ? new Date(a.startsAt).getTime() : 0;
-        const dateB = b.startsAt ? new Date(b.startsAt).getTime() : 0;
-        return dateB - dateA; // Newest first
-      })
-    : [];
-
-  // Show more state for subscriptions
-  const [showAllSubscriptions, setShowAllSubscriptions] = useState(false);
-  const displayedSubscriptions = showAllSubscriptions 
-    ? sortedSubscriptions 
-    : sortedSubscriptions.slice(0, 5);
 
   return (
     <div className="space-y-6">
@@ -262,7 +265,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
       {/* Recent Subscriptions */}
       <div className="bg-card border border-border rounded-xl p-4">
         <h2 className="text-[14px] font-semibold text-foreground mb-4">Recent Subscriptions</h2>
-        {sortedSubscriptions.length > 0 ? (
+        {sortedSubs.length > 0 ? (
           <>
             <div className="space-y-4">
               {displayedSubscriptions.map((sub, idx) => {
@@ -316,28 +319,30 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
                         </div>
                       )}
                       
-                      {/* Token/Attempt Data - only show if API provides it */}
-                      {hasTokenData && (
-                        <>
-                          {sub.tokensGranted !== undefined && (
-                            <div>
-                              <p className="text-[12px] font-medium text-muted-foreground uppercase tracking-wide mb-2">Tokens</p>
-                              <p className="text-[13px] font-medium text-foreground">
-                                {sub.tokensUsed || 0} / {sub.tokensGranted} used
-                                {sub.tokensRemaining !== undefined && ` (${sub.tokensRemaining} left)`}
-                              </p>
-                            </div>
+                      {/* Show attempts data if available */}
+                      {sub.attemptsIncluded !== undefined && (
+                        <div>
+                          <p className="text-[12px] font-medium text-muted-foreground uppercase tracking-wide mb-2">Tokens</p>
+                          <p className="text-[13px] font-medium text-foreground">
+                            {sub.attemptsRemaining !== undefined ? sub.attemptsRemaining : '?'} of {sub.attemptsIncluded} left
+                          </p>
+                          {sub.resetsAt && sub.expiresAt && new Date(sub.resetsAt) < new Date(sub.expiresAt) && (
+                            <p className="text-[11px] text-muted-foreground mt-1">
+                              Refills {formatDateWAT(sub.resetsAt)}
+                            </p>
                           )}
-                          {sub.attemptsIncluded !== undefined && (
-                            <div>
-                              <p className="text-[12px] font-medium text-muted-foreground uppercase tracking-wide mb-2">Attempts</p>
-                              <p className="text-[13px] font-medium text-foreground">
-                                {sub.attemptsUsed || 0} / {sub.attemptsIncluded} used
-                                {sub.attemptsRemaining !== undefined && ` (${sub.attemptsRemaining} left)`}
-                              </p>
-                            </div>
-                          )}
-                        </>
+                        </div>
+                      )}
+                      
+                      {/* Token grant data (older subscriptions without attempts tracking) */}
+                      {sub.tokensGranted !== undefined && sub.attemptsIncluded === undefined && (
+                        <div>
+                          <p className="text-[12px] font-medium text-muted-foreground uppercase tracking-wide mb-2">Tokens Granted</p>
+                          <p className="text-[13px] font-medium text-foreground">
+                            {sub.tokensUsed || 0} / {sub.tokensGranted} used
+                            {sub.tokensRemaining !== undefined && ` (${sub.tokensRemaining} left)`}
+                          </p>
+                        </div>
                       )}
                       
                       {sub.paymentReference && (
@@ -369,7 +374,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
             </div>
             
             {/* Show More Button */}
-            {sortedSubscriptions.length > 5 && (
+            {sortedSubs.length > 5 && (
               <div className="mt-4 text-center">
                 <Button
                   variant="outline"
@@ -378,7 +383,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
                 >
                   {showAllSubscriptions 
                     ? "Show Less" 
-                    : `Show More (${sortedSubscriptions.length - 5} more)`}
+                    : `Show More (${sortedSubs.length - 5} more)`}
                 </Button>
               </div>
             )}

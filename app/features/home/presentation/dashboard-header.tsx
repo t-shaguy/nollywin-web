@@ -42,7 +42,7 @@ export function DashboardHeader({
   
   if (isLoading) {
     // Don't show anything while loading
-  } else if (paymentPending) {
+  } else if (paymentPending && !hasActiveSubscription) {
     statusText = statusLabel.text; // "Payment pending"
   } else if (noPlan) {
     statusText = "No active plan";
@@ -88,7 +88,7 @@ export function DashboardHeader({
         
         {/* Button + status text container */}
         <div className="flex flex-col items-stretch sm:items-end gap-1.5 min-w-0">
-          {paymentPending ? (
+          {paymentPending && !hasActiveSubscription ? (
             <Button disabled className="disabled:opacity-50 w-full sm:w-auto min-h-[44px]">
               <Clock size={18} className="flex-shrink-0" />
               Payment Pending

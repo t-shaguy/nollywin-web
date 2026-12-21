@@ -3,7 +3,7 @@
  * Used by top bar, home header, and Store page
  * 
  * Priority:
- * 1. Payment pending (if subscriptionPaymentPending: true)
+ * 1. Payment pending (if subscriptionPaymentPending: true AND no active subscription)
  * 2. No plan (if no active subscription)
  * 3. No tokens left (if tokensLeft === 0)
  * 4. N tokens left (if tokensLeft > 0)
@@ -27,12 +27,12 @@ export function useSubscriptionStatusLabel({
   tokensLeft,
   subscriptionPaymentPending,
 }: SubscriptionStatusLabelProps): SubscriptionStatusLabel {
-  // Priority 1: Payment pending
-  if (subscriptionPaymentPending) {
+  // Priority 1: Payment pending (only when NO active subscription)
+  if (subscriptionPaymentPending && !hasActiveSubscription) {
     return {
       text: "Payment pending",
       variant: "pending",
-      disabled: false, // Don't hard-disable; let user try again
+      disabled: false,
     };
   }
   

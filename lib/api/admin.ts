@@ -104,10 +104,10 @@ export interface AdminUserListItem {
   lastName: string | null;
   email: string;
   phoneNumber: string | null;
-  plan: string; // "FREE" or package name
   subscriptionStatus: string | null; // "ACTIVE", "EXPIRED", etc.
   packageName: string | null;
   tokenBalance: number;
+  totalPoints: number;
   joinedAt: string; // ISO timestamp
   role: string; // "PLAYER", "ADMIN"
   [key: string]: unknown;
@@ -118,6 +118,11 @@ export interface AdminUserListResponse {
   entries: AdminUserListItem[];
   size: number;
   total: number;
+  totals: {
+    activeUsers: number;
+    totalTokens: number;
+    unlimitedUsers: number;
+  };
 }
 
 export interface AdminUserDetail {

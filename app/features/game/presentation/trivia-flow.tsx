@@ -301,13 +301,14 @@ export function TriviaFlow() {
 
   if (step === "details") {
     // Apply subscription gate ONLY on the details step (before game starts)
+    // Block only when NO active subscription - payment pending does NOT block if plan is active
     const hasActiveSubscription = dashboard?.hasActiveSubscription ?? false;
     const paymentPending = dashboard?.subscriptionPaymentPending ?? false;
     const canPlay = dashboard?.canPlay ?? false;
     const tokensLeft = dashboard?.tokensLeft ?? null;
     
-    // Show banner if no active subscription or payment is pending
-    if (!hasActiveSubscription || paymentPending) {
+    // Block if no active subscription (payment pending with no active plan)
+    if (!hasActiveSubscription) {
       return <SubscriptionRequiredBanner showCta paymentPending={paymentPending} />;
     }
     
@@ -348,12 +349,22 @@ export function TriviaFlow() {
     }
     
     return (
-      <GameDetails
-        tokenCostPerPlay={tokenCostPerPlay}
-        onStartGame={startGame}
-        onBack={backToDashboard}
-        isStarting={startingGameRef.current}
-      />
+      <>
+        {/* Show non-blocking note if payment is pending with active plan */}
+        {paymentPending && hasActiveSubscription && (
+          <div className="max-w-2xl mx-auto px-4 pt-4">
+            <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg px-3 py-2 text-xs text-yellow-700 dark:text-yellow-400">
+              A checkout you started is still unpaid. It does not affect your current plan.
+            </div>
+          </div>
+        )}
+        <GameDetails
+          tokenCostPerPlay={tokenCostPerPlay}
+          onStartGame={startGame}
+          onBack={backToDashboard}
+          isStarting={startingGameRef.current}
+        />
+      </>
     );
   }
 
