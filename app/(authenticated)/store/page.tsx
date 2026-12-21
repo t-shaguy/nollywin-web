@@ -148,29 +148,93 @@ export default function StorePage() {
   const handleCheckStatus = async () => {
     setIsCheckingStatus(true);
     setStatusCheckMessage(null);
+    setConfirmDialogMessage(""); // Clear any previous message in dialog
     
-    // Invalidate and refetch dashboard
-    await queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-    await queryClient.refetchQueries({ queryKey: ["dashboard"] });
-    
-    setIsCheckingStatus(false);
-    
-    // Check if still pending
-    const updatedDashboard = queryClient.getQueryData<PlayerDashboard>(["dashboard"]);
-    
-    if (!updatedDashboard?.subscriptionPaymentPending) {
-      // Payment cleared! Clear saved record
-      clearPaymentStarted();
-      setStatusCheckMessage(null);
-    } else {
-      // Still pending
-      setStatusCheckMessage("Still pending");
+    try {
+      // Check if we have a saved payment reference
+      const paymentRecord = getPaymentStarted();
+      const savedReference = paymentRecord?.reference;
+      
+      if (savedReference) {
+        // Call verifyPayment API
+        try {
+          const { verifyPayment } = await import("@/lib/api/payments");
+          const result = await verifyPayment(savedReference);
+          
+          // Refetch dashboard in parallel
+          await queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+          await queryClient.refetchQueries({ queryKey: ["dashboard"] });
+          
+          const updatedDashboard = queryClient.getQueryData<PlayerDashboard>(["dashboard"]);
+          
+          // Handle based on payment status
+          if (result.status === "SUCCESS") {
+            setConfirmDialogMessage("Payment confirmed.");
+            setStatusCheckMessage(null);
+            
+            // If payment is no longer pending, close dialog and clear record
+            if (!updatedDashboard?.subscriptionPaymentPending) {
+              clearPaymentStarted();
+              setShowConfirmDialog(false);
+              setConfirmDialogMessage("");
+            }
+          } else if (result.status === "PENDING") {
+            setConfirmDialogMessage("Still waiting for payment confirmation. Try again in a minute.");
+            setStatusCheckMessage("Still pending");
+          } else if (result.status === "ABANDONED" || result.status === "FAILED") {
+            setConfirmDialogMessage("That payment was not completed. You can start a new one.");
+            setStatusCheckMessage(null);
+            clearPaymentStarted();
+          } else {
+            // Unknown status, treat as pending
+            setConfirmDialogMessage("Still waiting for payment confirmation. Try again in a minute.");
+            setStatusCheckMessage("Still pending");
+          }
+        } catch (verifyError) {
+          // verifyPayment threw an error, fall back to dashboard flag
+          await queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+          await queryClient.refetchQueries({ queryKey: ["dashboard"] });
+          
+          const updatedDashboard = queryClient.getQueryData<PlayerDashboard>(["dashboard"]);
+          
+          if (!updatedDashboard?.subscriptionPaymentPending) {
+            clearPaymentStarted();
+            setShowConfirmDialog(false);
+            setConfirmDialogMessage("");
+            setStatusCheckMessage(null);
+          } else {
+            setConfirmDialogMessage("Still pending. Try again in a minute.");
+            setStatusCheckMessage("Still pending");
+          }
+        }
+      } else {
+        // No saved reference, use dashboard flag only
+        await queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+        await queryClient.refetchQueries({ queryKey: ["dashboard"] });
+        
+        const updatedDashboard = queryClient.getQueryData<PlayerDashboard>(["dashboard"]);
+        
+        if (!updatedDashboard?.subscriptionPaymentPending) {
+          clearPaymentStarted();
+          setShowConfirmDialog(false);
+          setConfirmDialogMessage("");
+          setStatusCheckMessage(null);
+        } else {
+          setConfirmDialogMessage("Still pending. Try again in a minute.");
+          setStatusCheckMessage("Still pending");
+        }
+      }
       
       // Set cooldown (10 seconds)
       setStatusCheckCooldown(true);
       setTimeout(() => {
         setStatusCheckCooldown(false);
       }, 10000);
+    } catch (error) {
+      console.error("Failed to check status:", error);
+      setConfirmDialogMessage("Failed to check status. Try again.");
+    } finally {
+      setIsCheckingStatus(false);
     }
   };
 
@@ -708,7 +772,7 @@ export default function StorePage() {
       <ConfirmDialog
         open={showConfirmDialog}
         onClose={() => {
-          if (!isProcessing) {
+          if (!isProcessing && !isCheckingStatus) {
             setShowConfirmDialog(false);
             setConfirmDialogMessage("");
           }
@@ -719,14 +783,14 @@ export default function StorePage() {
           "You may already have paid for a plan that is still being confirmed. Check status first."
         }
         confirmText="Pay again anyway"
-        cancelText="Check status"
+        cancelText={isCheckingStatus ? "Checking..." : "Check status"}
         onConfirm={handleConfirmPayAgain}
         onCancel={() => {
-          if (!isProcessing) {
+          if (!isProcessing && !isCheckingStatus) {
             handleCheckStatus();
           }
         }}
-        loading={isProcessing}
+        loading={isProcessing || isCheckingStatus}
       />
     </>
   );
