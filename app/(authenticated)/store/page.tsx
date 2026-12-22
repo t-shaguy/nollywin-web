@@ -52,6 +52,7 @@ export default function StorePage() {
   const [checkoutStillOpen, setCheckoutStillOpen] = useState(false);
   const [checkoutStillOpenTimestamp, setCheckoutStillOpenTimestamp] = useState<number | null>(null);
   const [minutesRemaining, setMinutesRemaining] = useState<number>(10);
+  const [statusNotice, setStatusNotice] = useState<{ kind: "success" | "info" | "pending"; text: string } | null>(null);
   
   // Welcome card dismissal state
   const [welcomeDismissed, setWelcomeDismissed] = useState(false);
@@ -125,6 +126,13 @@ export default function StorePage() {
     return () => clearInterval(interval);
   }, [checkoutStillOpen, checkoutStillOpenTimestamp]);
 
+  // Clear status notice on unmount (page leave)
+  useEffect(() => {
+    return () => {
+      setStatusNotice(null);
+    };
+  }, []);
+
   const activePackages = packages
     .filter((p) => p.active)
     .sort((a, b) => a.durationDays - b.durationDays); // Sequential: Daily → Weekly → Monthly
@@ -138,6 +146,7 @@ export default function StorePage() {
 
   const handleSelect = (item: SubscriptionPackage) => {
     setSelected(item);
+    setStatusNotice(null); // Clear notice when selecting a plan
   };
   
   const handleAirtimeClick = () => {
@@ -167,10 +176,12 @@ export default function StorePage() {
     setPaymentMethod(null);
   };
 
-  const handleCheckStatus = async () => {
+  const handleCheckStatus = async (fromBanner: boolean = false) => {
     setIsCheckingStatus(true);
     setStatusCheckMessage(null);
-    setConfirmDialogMessage(""); // Clear any previous message in dialog
+    if (!fromBanner) {
+      setConfirmDialogMessage(""); // Clear any previous message in dialog
+    }
     
     try {
       // Check if we have a saved payment reference
@@ -191,26 +202,52 @@ export default function StorePage() {
           
           // Handle based on payment status
           if (result.status === "SUCCESS") {
-            setConfirmDialogMessage("Payment confirmed.");
+            const message = "Payment confirmed.";
+            if (fromBanner) {
+              setStatusNotice({ kind: "success", text: message });
+            } else {
+              setConfirmDialogMessage(message);
+            }
             setStatusCheckMessage(null);
             
             // If payment is no longer pending, close dialog and clear record
             if (!updatedDashboard?.subscriptionPaymentPending) {
               clearPaymentStarted();
               setShowConfirmDialog(false);
-              setConfirmDialogMessage("");
+              if (!fromBanner) {
+                setConfirmDialogMessage("");
+              }
             }
           } else if (result.status === "PENDING") {
-            setConfirmDialogMessage("Still waiting for payment confirmation. Try again in a minute.");
-            setStatusCheckMessage("Still pending");
+            const message = "Still waiting for payment confirmation. Try again in a minute.";
+            if (fromBanner) {
+              setStatusNotice({ kind: "pending", text: message });
+            } else {
+              setConfirmDialogMessage(message);
+            }
+            if (!fromBanner) {
+              setStatusCheckMessage("Still pending");
+            }
           } else if (result.status === "ABANDONED" || result.status === "FAILED") {
-            setConfirmDialogMessage("That payment was not completed. You can start a new one.");
+            const message = "That payment was not completed. You can start a new one.";
+            if (fromBanner) {
+              setStatusNotice({ kind: "info", text: message });
+            } else {
+              setConfirmDialogMessage(message);
+            }
             setStatusCheckMessage(null);
             clearPaymentStarted();
           } else {
             // Unknown status, treat as pending
-            setConfirmDialogMessage("Still waiting for payment confirmation. Try again in a minute.");
-            setStatusCheckMessage("Still pending");
+            const message = "Still waiting for payment confirmation. Try again in a minute.";
+            if (fromBanner) {
+              setStatusNotice({ kind: "pending", text: message });
+            } else {
+              setConfirmDialogMessage(message);
+            }
+            if (!fromBanner) {
+              setStatusCheckMessage("Still pending");
+            }
           }
         } catch (verifyError) {
           // verifyPayment threw an error, fall back to dashboard flag
@@ -220,13 +257,25 @@ export default function StorePage() {
           const updatedDashboard = queryClient.getQueryData<PlayerDashboard>(["dashboard"]);
           
           if (!updatedDashboard?.subscriptionPaymentPending) {
+            const message = "No payment is pending now.";
+            if (fromBanner) {
+              setStatusNotice({ kind: "info", text: message });
+            } else {
+              setConfirmDialogMessage(message);
+            }
             clearPaymentStarted();
             setShowConfirmDialog(false);
-            setConfirmDialogMessage("");
             setStatusCheckMessage(null);
           } else {
-            setConfirmDialogMessage("Still pending. Try again in a minute.");
-            setStatusCheckMessage("Still pending");
+            const message = "Still pending. Try again in a minute.";
+            if (fromBanner) {
+              setStatusNotice({ kind: "pending", text: message });
+            } else {
+              setConfirmDialogMessage(message);
+            }
+            if (!fromBanner) {
+              setStatusCheckMessage("Still pending");
+            }
           }
         }
       } else {
@@ -237,13 +286,25 @@ export default function StorePage() {
         const updatedDashboard = queryClient.getQueryData<PlayerDashboard>(["dashboard"]);
         
         if (!updatedDashboard?.subscriptionPaymentPending) {
+          const message = "No payment is pending now.";
+          if (fromBanner) {
+            setStatusNotice({ kind: "info", text: message });
+          } else {
+            setConfirmDialogMessage(message);
+          }
           clearPaymentStarted();
           setShowConfirmDialog(false);
-          setConfirmDialogMessage("");
           setStatusCheckMessage(null);
         } else {
-          setConfirmDialogMessage("Still pending. Try again in a minute.");
-          setStatusCheckMessage("Still pending");
+          const message = "Still pending. Try again in a minute.";
+          if (fromBanner) {
+            setStatusNotice({ kind: "pending", text: message });
+          } else {
+            setConfirmDialogMessage(message);
+          }
+          if (!fromBanner) {
+            setStatusCheckMessage("Still pending");
+          }
         }
       }
       
@@ -254,7 +315,9 @@ export default function StorePage() {
       }, 10000);
     } catch (error) {
       console.error("Failed to check status:", error);
-      setConfirmDialogMessage("Failed to check status. Try again.");
+      if (!fromBanner) {
+        setConfirmDialogMessage("Failed to check status. Try again.");
+      }
     } finally {
       setIsCheckingStatus(false);
     }
@@ -616,12 +679,9 @@ export default function StorePage() {
                 ? `You started a payment for ${paymentStarted.packageName} ${formatTimeAgo(paymentStarted.startedAt)}. If you've paid, it can take a few minutes to confirm. If you cancelled, you can start a new payment.`
                 : "You have a payment that is still being confirmed. If you've paid, it can take a few minutes to confirm. If you cancelled, you can start a new payment."}
             </p>
-            {statusCheckMessage && (
-              <p className="text-xs text-orange-600 font-medium">{statusCheckMessage}</p>
-            )}
             <div className="flex items-center gap-2 flex-wrap">
               <Button
-                onClick={handleCheckStatus}
+                onClick={() => handleCheckStatus(true)}
                 disabled={isCheckingStatus || statusCheckCooldown}
                 variant="outline"
                 size="sm"
@@ -649,6 +709,26 @@ export default function StorePage() {
               >
                 Start a new payment
               </Button>
+            </div>
+          </div>
+        )}
+
+        {/* Status notice from banner Check status */}
+        {statusNotice && (
+          <div className={`border rounded-lg p-4 space-y-3 ${
+            statusNotice.kind === "success" ? "border-green-500/20 bg-green-500/10" :
+            statusNotice.kind === "pending" ? "border-orange-500/20 bg-orange-500/10" :
+            "border-blue-500/20 bg-blue-500/10"
+          }`}>
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-xs text-muted-foreground flex-1">{statusNotice.text}</p>
+              <button
+                onClick={() => setStatusNotice(null)}
+                className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
+                aria-label="Close"
+              >
+                <X size={16} />
+              </button>
             </div>
           </div>
         )}
@@ -838,7 +918,7 @@ export default function StorePage() {
         onConfirm={handleConfirmPayAgain}
         onCancel={() => {
           if (!isProcessing && !isCheckingStatus) {
-            handleCheckStatus();
+            handleCheckStatus(false);
           }
         }}
         loading={isProcessing || isCheckingStatus}
