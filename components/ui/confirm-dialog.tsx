@@ -17,6 +17,8 @@ interface ConfirmDialogProps {
   onCancel?: () => void;
   confirmVariant?: "gradient" | "outline" | "ghost" | "secondary" | "danger";
   loading?: boolean;
+  confirmDisabled?: boolean;
+  cancelIsPrimary?: boolean;
 }
 
 export function ConfirmDialog({
@@ -30,6 +32,8 @@ export function ConfirmDialog({
   onCancel,
   confirmVariant = "gradient",
   loading = false,
+  confirmDisabled = false,
+  cancelIsPrimary = false,
 }: ConfirmDialogProps) {
   if (!open) return null;
 
@@ -69,21 +73,25 @@ export function ConfirmDialog({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-2 p-4 border-t border-border">
-          <Button
-            variant="outline"
-            onClick={handleCancel}
-            disabled={loading}
-          >
-            {cancelText}
-          </Button>
-          <Button
-            variant={confirmVariant}
-            onClick={onConfirm}
-            disabled={loading}
-          >
-            {loading ? "Processing..." : confirmText}
-          </Button>
+        <div className="p-4 border-t border-border">
+          <div className="flex flex-col [@media(min-width:480px)]:flex-row items-stretch [@media(min-width:480px)]:items-center justify-end gap-2">
+            <Button
+              variant={cancelIsPrimary ? confirmVariant : "outline"}
+              onClick={handleCancel}
+              disabled={loading}
+              className="min-w-0 w-full [@media(min-width:480px)]:w-auto"
+            >
+              <span className="break-words hyphens-auto text-center leading-tight py-0.5">{cancelText}</span>
+            </Button>
+            <Button
+              variant={cancelIsPrimary ? "outline" : confirmVariant}
+              onClick={onConfirm}
+              disabled={loading || confirmDisabled}
+              className="min-w-0 w-full [@media(min-width:480px)]:w-auto"
+            >
+              <span className="break-words hyphens-auto text-center leading-tight py-0.5">{loading ? "Processing..." : confirmText}</span>
+            </Button>
+          </div>
         </div>
       </div>
     </div>

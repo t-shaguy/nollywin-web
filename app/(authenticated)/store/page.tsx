@@ -49,6 +49,9 @@ export default function StorePage() {
   const [statusCheckCooldown, setStatusCheckCooldown] = useState(false);
   const [statusCheckMessage, setStatusCheckMessage] = useState<string | null>(null);
   const [purchaseInProgressError, setPurchaseInProgressError] = useState(false);
+  const [checkoutStillOpen, setCheckoutStillOpen] = useState(false);
+  const [checkoutStillOpenTimestamp, setCheckoutStillOpenTimestamp] = useState<number | null>(null);
+  const [minutesRemaining, setMinutesRemaining] = useState<number>(10);
   
   // Welcome card dismissal state
   const [welcomeDismissed, setWelcomeDismissed] = useState(false);
@@ -102,6 +105,25 @@ export default function StorePage() {
   
   // Get payment started record
   const paymentStarted = dashboard?.subscriptionPaymentPending ? getPaymentStarted() : null;
+
+  // Timer for countdown on "Try again" button
+  useEffect(() => {
+    if (!checkoutStillOpen || !checkoutStillOpenTimestamp) return;
+
+    const updateCountdown = () => {
+      const now = Date.now();
+      const elapsed = now - checkoutStillOpenTimestamp;
+      const tenMinutesMs = 10 * 60 * 1000;
+      const remaining = Math.max(0, tenMinutesMs - elapsed);
+      const mins = Math.ceil(remaining / 60000);
+      setMinutesRemaining(mins);
+    };
+
+    updateCountdown();
+    const interval = setInterval(updateCountdown, 30000); // Update every 30 seconds
+
+    return () => clearInterval(interval);
+  }, [checkoutStillOpen, checkoutStillOpenTimestamp]);
 
   const activePackages = packages
     .filter((p) => p.active)
@@ -275,17 +297,11 @@ export default function StorePage() {
     }
     
     try {
-      // Save payment-started record before redirecting
-      savePaymentStarted({
-        packageName: selected.name,
-        startedAt: Date.now(),
-      });
-      
       // V37: Purchase subscription only (wallet top-up removed)
       const { purchasePackage } = await import("@/lib/api/subscriptions");
       const response = await purchasePackage({ packageId: selected.id });
       
-      // Update saved record with reference if available
+      // Save payment-started record AFTER successful response with reference
       if (response.reference) {
         savePaymentStarted({
           packageName: selected.name,
@@ -310,10 +326,22 @@ export default function StorePage() {
       const status = error?.status ?? 500;
       let errorMessage = error?.message || "Payment failed. Please try again.";
       
-      // For 409 "already in progress", append helpful context
+      // For 409 "already in progress", show specialized state
       if (status === 409 && errorMessage.includes("already in progress")) {
-        errorMessage = errorMessage + "\n\nA checkout you started a few minutes ago is still unpaid. Finish it or try again in about 10 minutes.";
         setPurchaseInProgressError(true);
+        setCheckoutStillOpen(true);
+        
+        // Determine timestamp for countdown
+        const paymentRecord = getPaymentStarted();
+        if (paymentRecord?.startedAt) {
+          setCheckoutStillOpenTimestamp(paymentRecord.startedAt);
+        } else {
+          // No saved record, use current time minus 9 minutes (enable after 1 min)
+          setCheckoutStillOpenTimestamp(Date.now() - 9 * 60 * 1000);
+        }
+        
+        // Keep original server message internal, don't show to user
+        // Dialog will display custom message
       }
       
       // For 4xx/409 errors, stay on checkout view and show error
@@ -577,8 +605,8 @@ export default function StorePage() {
 
       {!loading && (
         <>
-        {/* Payment pending card (Paystack payments) - only show when no active subscription */}
-        {dashboard?.subscriptionPaymentPending && !dashboard?.hasActiveSubscription && (
+        {/* Payment pending card (Paystack payments) - show when pending and cannot play now */}
+        {dashboard?.subscriptionPaymentPending && !(dashboard?.hasActiveSubscription && (dashboard?.tokensLeft === null || (dashboard?.tokensLeft ?? 0) > 0)) && (
           <div className="border border-orange-500/20 bg-orange-500/10 rounded-lg p-4 space-y-3">
             <h3 className="text-sm font-bold">Payment pending</h3>
             <p className="text-xs text-muted-foreground">
@@ -775,14 +803,37 @@ export default function StorePage() {
           if (!isProcessing && !isCheckingStatus) {
             setShowConfirmDialog(false);
             setConfirmDialogMessage("");
+            setCheckoutStillOpen(false);
+            setCheckoutStillOpenTimestamp(null);
           }
         }}
-        title="Payment already pending"
+        title={checkoutStillOpen ? "Checkout still open" : "Payment already pending"}
         message={
-          confirmDialogMessage ||
-          "You may already have paid for a plan that is still being confirmed. Check status first."
+          checkoutStillOpen
+            ? (() => {
+                const paymentRecord = getPaymentStarted();
+                if (paymentRecord?.packageName && paymentRecord?.startedAt) {
+                  const startTime = new Date(paymentRecord.startedAt).toLocaleTimeString("en-US", {
+                    timeZone: "Africa/Lagos",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    hour12: false,
+                  });
+                  return `You started a checkout for the ${paymentRecord.packageName} plan at ${startTime} that has not been paid. Finish it, or start a new one in about 10 minutes.`;
+                } else {
+                  return "You started a checkout that has not been paid. Finish it, or start a new one in about 10 minutes.";
+                }
+              })()
+            : confirmDialogMessage ||
+              "You may already have paid for a plan that is still being confirmed. Check status first."
         }
-        confirmText="Pay again anyway"
+        confirmText={
+          checkoutStillOpen
+            ? checkoutStillOpenTimestamp && Date.now() - checkoutStillOpenTimestamp < 10 * 60 * 1000
+              ? `Available in about ${minutesRemaining} min`
+              : "Try again"
+            : "Pay again anyway"
+        }
         cancelText={isCheckingStatus ? "Checking..." : "Check status"}
         onConfirm={handleConfirmPayAgain}
         onCancel={() => {
@@ -791,6 +842,12 @@ export default function StorePage() {
           }
         }}
         loading={isProcessing || isCheckingStatus}
+        confirmDisabled={
+          checkoutStillOpen &&
+          checkoutStillOpenTimestamp !== null &&
+          Date.now() - checkoutStillOpenTimestamp < 10 * 60 * 1000
+        }
+        cancelIsPrimary={checkoutStillOpen}
       />
     </>
   );

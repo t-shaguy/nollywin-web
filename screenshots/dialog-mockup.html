@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout Still Open - 409 State</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --color-brand: #ef4444;
+      --color-brand-hover: #dc2626;
+    }
+    .dark {
+      --background: 0 0% 10%;
+      --foreground: 0 0% 98%;
+      --card: 0 0% 12%;
+      --border: 0 0% 20%;
+      --muted-foreground: 0 0% 60%;
+    }
+    body {
+      background-color: hsl(var(--background));
+      color: hsl(var(--foreground));
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-[#1a1a1a] text-white min-h-screen flex items-center justify-center p-4">
+  <!-- Backdrop -->
+  <div class="fixed inset-0 bg-black/50"></div>
+  
+  <!-- Dialog -->
+  <div class="relative bg-[#1f1f1f] border border-[#333] rounded-lg shadow-2xl w-full max-w-md z-10">
+    <!-- Header -->
+    <div class="flex items-center justify-between p-4 border-b border-[#333]">
+      <h2 class="text-lg font-bold">Checkout still open</h2>
+      <button class="text-gray-400 hover:text-white transition-colors" aria-label="Close">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Body -->
+    <div class="p-4">
+      <p class="text-sm text-gray-400 leading-relaxed">You started a checkout for the Daily plan at 15:30 that has not been paid. Finish it, or start a new one in about 10 minutes.</p>
+    </div>
+
+    <!-- Footer -->
+    <div class="flex items-center justify-end gap-2 p-4 border-t border-[#333]">
+      <!-- Primary button: Check status -->
+      <button class="px-4 py-2 rounded-md text-sm font-medium bg-gradient-to-r from-red-600 to-red-500 text-white hover:from-red-700 hover:to-red-600 transition-colors shadow-md">
+        Check status
+      </button>
+      <!-- Disabled button: Try again -->
+      <button class="px-4 py-2 rounded-md text-sm font-medium border border-[#333] bg-transparent text-gray-500 opacity-50 cursor-not-allowed" disabled>
+        Available in about 8 min
+      </button>
+    </div>
+  </div>
+</body>
+</html>

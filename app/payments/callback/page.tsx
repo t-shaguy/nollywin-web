@@ -21,6 +21,8 @@ function PaymentCallbackContent() {
   // Refs for cleanup
   const checkTimerRef = useRef<NodeJS.Timeout | null>(null);
   const checksRemaining = useRef(3);
+  const hasVerifiedRef = useRef(false);
+  const currentReferenceRef = useRef<string | null>(null);
 
   // Cleanup timers on unmount
   useEffect(() => {
@@ -39,6 +41,17 @@ function PaymentCallbackContent() {
         const trxref = searchParams.get("trxref");
         const cancelled = searchParams.get("cancelled");
         
+        // Use whichever reference parameter Paystack provides
+        const paymentRef = reference || trxref;
+        
+        // Guard: only verify once per mount and per reference
+        if (hasVerifiedRef.current && currentReferenceRef.current === paymentRef) {
+          return;
+        }
+        
+        hasVerifiedRef.current = true;
+        currentReferenceRef.current = paymentRef;
+        
         // Check if payment was cancelled or no reference
         if (cancelled === "true" || (!reference && !trxref)) {
           setStatus("abandoned");
@@ -46,9 +59,6 @@ function PaymentCallbackContent() {
           clearPaymentStarted();
           return;
         }
-
-        // Use whichever reference parameter Paystack provides
-        const paymentRef = reference || trxref;
 
         if (!paymentRef) {
           setStatus("abandoned");

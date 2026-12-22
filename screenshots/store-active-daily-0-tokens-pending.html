@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Store - Active Daily, 0 Tokens, Pending</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --color-brand: #ef4444;
+    }
+    .dark {
+      --background: 0 0% 10%;
+      --foreground: 0 0% 98%;
+    }
+    body {
+      background-color: hsl(var(--background));
+      color: hsl(var(--foreground));
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-[#1a1a1a] text-white p-6 max-w-2xl mx-auto">
+  <!-- Page Header -->
+  <div class="mb-6">
+    <h1 class="text-2xl font-bold">Packages</h1>
+    <p class="text-gray-400 text-sm mt-1">Choose a plan to start playing trivia and earning points.</p>
+  </div>
+
+  <!-- CHANGED: Payment pending banner (NOW VISIBLE) -->
+  <div class="border border-orange-500/20 bg-orange-500/10 rounded-lg p-4 space-y-3 mb-6">
+    <h3 class="text-sm font-bold">Payment pending</h3>
+    <p class="text-xs text-gray-400">
+      You started a payment for Daily 2 minutes ago. If you've paid, it can take a few minutes to confirm. If you cancelled, you can start a new payment.
+    </p>
+    <div class="flex items-center gap-2 flex-wrap">
+      <button class="border border-[#333] bg-transparent text-white hover:bg-white/5 px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+        </svg>
+        Check status
+      </button>
+      <button class="bg-[#2a2a2a] hover:bg-[#333] text-white px-3 py-1.5 rounded text-xs font-medium">
+        Start a new payment
+      </button>
+    </div>
+  </div>
+
+  <!-- Active plan info -->
+  <div class="border border-[#333] rounded-lg p-4 space-y-2 mb-6">
+    <p class="text-sm font-medium">You have an active Daily plan</p>
+    <p class="text-xs text-gray-400">0 plays remaining • Expires 25 Dec 2024</p>
+  </div>
+
+  <!-- Package cards (placeholder) -->
+  <div>
+    <h2 class="text-xs font-bold mb-4 uppercase tracking-wider text-gray-400">Subscription Plans</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <!-- Daily plan -->
+      <div class="relative flex flex-col items-center px-4 py-6 border border-[#333] rounded-lg bg-[#1a1a1a] opacity-50 cursor-not-allowed">
+        <div class="w-12 h-12 rounded-full bg-[#2a2a2a] flex items-center justify-center mb-4">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+        </div>
+        <p class="text-base font-bold mb-3">Daily</p>
+        <p class="text-3xl font-bold mb-2 text-[var(--color-brand)]">₦100</p>
+        <p class="text-sm text-gray-400 mb-3">1 day</p>
+        <p class="text-sm text-gray-400 mb-4">1 play per day</p>
+      </div>
+      
+      <!-- Weekly plan -->
+      <div class="relative flex flex-col items-center px-4 py-6 border border-[#333] rounded-lg bg-[#1a1a1a] opacity-50 cursor-not-allowed">
+        <div class="w-12 h-12 rounded-full bg-[#2a2a2a] flex items-center justify-center mb-4">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+        </div>
+        <p class="text-base font-bold mb-3">Weekly</p>
+        <p class="text-3xl font-bold mb-2 text-[var(--color-brand)]">₦500</p>
+        <p class="text-sm text-gray-400 mb-3">7 days</p>
+        <p class="text-sm text-gray-400 mb-4">1 play per day</p>
+      </div>
+      
+      <!-- Monthly plan -->
+      <div class="relative flex flex-col items-center px-4 py-6 border border-[#333] rounded-lg bg-[#1a1a1a] opacity-50 cursor-not-allowed">
+        <div class="absolute top-2 right-2">
+          <span class="bg-[var(--color-brand)] text-white text-[10px] font-semibold px-2 py-1 rounded-full">Best value</span>
+        </div>
+        <div class="w-12 h-12 rounded-full bg-[#2a2a2a] flex items-center justify-center mb-4">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+        </div>
+        <p class="text-base font-bold mb-3">Monthly</p>
+        <p class="text-3xl font-bold mb-2 text-[var(--color-brand)]">₦1,500</p>
+        <p class="text-sm text-gray-400 mb-3">30 days</p>
+        <p class="text-sm text-gray-400 mb-4">1 play per day</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom message -->
+  <div class="bg-[#2a2a2a] border border-[#333] rounded-lg px-4 py-3 text-center mt-6">
+    <p class="text-sm text-gray-400">You already have an active subscription</p>
+  </div>
+
+  <div class="fixed bottom-4 right-4 bg-black/80 text-white px-3 py-2 rounded text-xs font-mono">
+    State: Active Daily (0 tokens) + Pending
+  </div>
+</body>
+</html>

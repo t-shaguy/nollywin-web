@@ -27,8 +27,11 @@ export function useSubscriptionStatusLabel({
   tokensLeft,
   subscriptionPaymentPending,
 }: SubscriptionStatusLabelProps): SubscriptionStatusLabel {
-  // Priority 1: Payment pending (only when NO active subscription)
-  if (subscriptionPaymentPending && !hasActiveSubscription) {
+  // canPlayNow: has active subscription AND can play (unlimited or tokens > 0)
+  const canPlayNow = hasActiveSubscription && (tokensLeft === null || tokensLeft > 0);
+  
+  // Priority 1: Payment pending (when pending AND cannot play now)
+  if (subscriptionPaymentPending && !canPlayNow) {
     return {
       text: "Payment pending",
       variant: "pending",

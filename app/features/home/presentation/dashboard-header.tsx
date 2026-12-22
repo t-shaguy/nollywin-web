@@ -34,6 +34,7 @@ export function DashboardHeader({
   
   const noTokensLeft = hasActiveSubscription && tokensLeft === 0;
   const noPlan = !hasActiveSubscription && !paymentPending;
+  const canPlayNow = hasActiveSubscription && (tokensLeft === null || tokensLeft > 0);
 
   // Status line text - use unified label first
   let statusText = "";
@@ -42,7 +43,7 @@ export function DashboardHeader({
   
   if (isLoading) {
     // Don't show anything while loading
-  } else if (paymentPending && !hasActiveSubscription) {
+  } else if (paymentPending && !canPlayNow) {
     statusText = statusLabel.text; // "Payment pending"
   } else if (noPlan) {
     statusText = "No active plan";
@@ -88,7 +89,7 @@ export function DashboardHeader({
         
         {/* Button + status text container */}
         <div className="flex flex-col items-stretch sm:items-end gap-1.5 min-w-0">
-          {paymentPending && !hasActiveSubscription ? (
+          {paymentPending && !canPlayNow ? (
             <Button disabled className="disabled:opacity-50 w-full sm:w-auto min-h-[44px]">
               <Clock size={18} className="flex-shrink-0" />
               Payment Pending
